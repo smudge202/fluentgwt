@@ -189,7 +189,7 @@ effect in an integration build:
 ```csharp
 public static bool IsWindows => OperatingSystem.IsWindows();
 
-[IntegrationFact(IntegrationJustification.DiskIo, "Runs the POSIX launcher", Skip = "POSIX only", SkipWhen = nameof(IsWindows))]
+[IntegrationFact(IntegrationJustification.ChildProcess, "Runs the POSIX launcher", Skip = "POSIX only", SkipWhen = nameof(IsWindows))]
 public Task WhenLaunchedThenShellRuns() => ...
 ```
 

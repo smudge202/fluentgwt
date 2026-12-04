@@ -44,6 +44,13 @@ public sealed class IntegrationTests
 			.When(x => (x.Justification, x.Reason))
 			.Then(declared => declared.Should().Be((Justification, Reason)));
 
+	[Fact]
+	public Task WhenTestStartsAChildProcessThenItsJustificationSaysSo()
+		=> new IntegrationFactAttribute(IntegrationJustification.DiskIo | IntegrationJustification.ChildProcess, Reason)
+			.Given()
+			.When(x => x.Justification.ToString())
+			.Then(justification => justification.Should().Be("DiskIo, ChildProcess"));
+
 #if !INTEGRATION
 	[Fact]
 	public Task WhenMarkerIsAbsentThenTheGateIsClosed()

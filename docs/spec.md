@@ -873,8 +873,8 @@ the choice belongs to the build: it is visible in the command that produced the 
   - Each takes an `IntegrationJustification` and a reason, in that order, followed by the
     caller-file/line parameters xunit v3 requires.
   - `IntegrationJustification` is a `[Flags]` enum: `NetworkIo`, `DiskIo`, `UnsafeCode`,
-    `MultipleThreads`, `ThreadSynchronisation`. It says *what* makes the test an integration test;
-    the reason says *why*, in the author's words.
+    `MultipleThreads`, `ThreadSynchronisation`, `ChildProcess`. It says *what* makes the test an
+    integration test; the reason says *why*, in the author's words.
   - A zero justification or an empty reason is reported as a failed test, never run and never
     skipped.
   - With the marker absent, the test is reported as *skipped* with the message `Integration
@@ -885,7 +885,7 @@ the choice belongs to the build: it is visible in the command that produced the 
     honoured only when the marker is present, so the gate always outranks them. A test that applies
     to some environments only states that as a condition, with its own message, and is skipped
     with that message outside them, even in an integration build:
-    `[IntegrationFact(IntegrationJustification.DiskIo, "Runs /bin/sh", Skip = "POSIX only", SkipWhen = nameof(IsWindows))]`.
+    `[IntegrationFact(IntegrationJustification.ChildProcess, "Runs /bin/sh", Skip = "POSIX only", SkipWhen = nameof(IsWindows))]`.
     The attributes achieve this by re-implementing xunit's `IFactAttribute`, through which xunit
     reads them. Every other xunit property (`SkipExceptions`, `Explicit`, `Timeout`,
     `DisplayName`) behaves as it does on `[Fact]`.
@@ -2176,7 +2176,7 @@ All in the root namespace `FluentGwt` (extension classes included, so a test fil
 
 **Xunit package** — `[IntegrationFact(justification, reason)]`, `[IntegrationTheory(justification,
 reason)]`, `[Flags] enum IntegrationJustification` (`NetworkIo`, `DiskIo`, `UnsafeCode`,
-`MultipleThreads`, `ThreadSynchronisation`), the `buildTransitive` targets reading the MSBuild
+`MultipleThreads`, `ThreadSynchronisation`, `ChildProcess`), the `buildTransitive` targets reading the MSBuild
 property `FluentGwtIntegration` and defining the `INTEGRATION` symbol, `FixtureData<Fixture, Value>`,
 `FixtureData` and its `FixtureRow<Value>` rows, the test-output log sink, test identity for `TestId`, and the
 `XunitTestRunnerAttribute` supplying the test token, and `IntegrationGate.IsOpen`, the static property the integration attributes are gated on.

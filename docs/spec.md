@@ -860,8 +860,8 @@ the choice belongs to the build: it is visible in the command that produced the 
   in the core package, so the core reads it without the xunit package. A project that does not use
   the xunit package may write `[assembly: IntegrationEnabled]` itself.
 - **Where the marker is read.** The integration attributes read it, through `IntegrationGate.IsOpen`,
-  from the entry assembly — the test executable itself under Microsoft.Testing.Platform. (xunit's
-  dynamic skip calls a static property, which cannot know the test class, so the test class's own
+  from the entry assembly — the test executable itself under Microsoft.Testing.Platform. (xunit
+  asks the attribute for its skip state without naming the test class, so the test class's own
   assembly is not available to it.) The fixture reads it from the assembly that declares its own
   runtime type, and
   exposes the answer as `ServiceFixture.IntegrationEnabled`. Under the library's convention — a
@@ -877,10 +877,18 @@ the choice belongs to the build: it is visible in the command that produced the 
     the reason says *why*, in the author's words.
   - A zero justification or an empty reason is reported as a failed test, never run and never
     skipped.
-  - Both use xunit v3's native dynamic skip. With the marker absent, the test is reported as
-    *skipped* with the message `Integration disabled (built without FluentGwtIntegration=true).
-    Justification: NetworkIo, MultipleThreads. Reason: <reason>`; for a theory, every row is
-    skipped with that message. With the marker present, the test runs.
+  - With the marker absent, the test is reported as *skipped* with the message `Integration
+    disabled (built without FluentGwtIntegration=true). Justification: NetworkIo, MultipleThreads.
+    Reason: <reason>`. A theory is skipped as one test, and its data is never enumerated, so a
+    data source may itself need integration. With the marker present, the test runs.
+  - The test's own xunit skip properties (`Skip`, `SkipUnless`, `SkipWhen`, `SkipType`) are
+    honoured only when the marker is present, so the gate always outranks them. A test that applies
+    to some environments only states that as a condition, with its own message, and is skipped
+    with that message outside them, even in an integration build:
+    `[IntegrationFact(IntegrationJustification.DiskIo, "Runs /bin/sh", Skip = "POSIX only", SkipWhen = nameof(IsWindows))]`.
+    The attributes achieve this by re-implementing xunit's `IFactAttribute`, through which xunit
+    reads them. Every other xunit property (`SkipExceptions`, `Explicit`, `Timeout`,
+    `DisplayName`) behaves as it does on `[Fact]`.
   - The attribute is written once per test. No `#if` around it is needed: an assembly built without
     the property still compiles, discovers and reports every integration test, as skipped.
 - **Fixture-container hosted services** — when integration is enabled, phase 4 resolves every
@@ -969,9 +977,12 @@ public static Given<Fixture> GivenNoBackgroundWork(this Given<Fixture> given)
 
 - `WhenMarkerIsAbsentThenIntegrationFactIsSkippedWithJustificationAndReason`
 - `WhenMarkerIsPresentThenIntegrationFactRuns`
-- `WhenMarkerIsAbsentThenEveryIntegrationTheoryRowIsSkippedWithTheMessage`
+- `WhenMarkerIsAbsentThenIntegrationTheoryIsSkippedWithTheMessage`
 - `WhenMarkerIsPresentThenIntegrationTheoryRuns`
 - `WhenIntegrationFactHasNoJustificationOrReasonThenTestFails`
+- `WhenMarkerIsAbsentThenIntegrationTheoryDataIsNotEnumerated`
+- `WhenMarkerIsAbsentThenIntegrationFactIgnoresItsOwnSkipCondition`
+- `WhenMarkerIsPresentThenIntegrationFactAppliesItsOwnSkipCondition`
 - `WhenIntegrationPropertyIsSetThenIntegrationSymbolIsDefined`
 - `WhenIntegrationPropertyIsSetThenMarkerIsEmitted`
 - `WhenIntegrationPropertyIsUnsetThenNoSymbolAndNoMarker`
@@ -2168,7 +2179,7 @@ reason)]`, `[Flags] enum IntegrationJustification` (`NetworkIo`, `DiskIo`, `Unsa
 `MultipleThreads`, `ThreadSynchronisation`), the `buildTransitive` targets reading the MSBuild
 property `FluentGwtIntegration` and defining the `INTEGRATION` symbol, `FixtureData<Fixture, Value>`,
 `FixtureData` and its `FixtureRow<Value>` rows, the test-output log sink, test identity for `TestId`, and the
-`XunitTestRunnerAttribute` supplying the test token, and `IntegrationGate.IsOpen`, the static property the integration attributes skip unless.
+`XunitTestRunnerAttribute` supplying the test token, and `IntegrationGate.IsOpen`, the static property the integration attributes are gated on.
 
 **Bogus package** — `ServiceFixture.Random`, `ServiceFixture.Fake` (seeded with `Seed`).
 
@@ -2219,9 +2230,8 @@ host where a fixture has more than one, and defaulting to the only host otherwis
 9. **One global lock** serialised resolution across every fixture in the process. → Per fixture.
 10. **The integration gate was decided in an attribute constructor**, cached for the process,
     switched on by whatever settings file or environment variable was present, and barely used
-    while an ungated suite required a real database. → A build-time switch, read at run time per
-    test from an assembly marker, through dynamic skip on an attribute that must state its
-    justification and reason (C12).11. **Shared static random generators** made "seeded" data order-dependent. → A seed per fixture,
+    while an ungated suite required a real database. → A build-time switch, read per test from an
+    assembly marker by an attribute that must state its justification and reason (C12).11. **Shared static random generators** made "seeded" data order-dependent. → A seed per fixture,
     fresh unless declared, reported on failure and replayable (C14).
 12. **A large generic-arity overload family** (acts with up to four deferred arguments, each in two
     shapes) existed for one consumer. → Dropped (C4).
@@ -2240,7 +2250,7 @@ host where a fixture has more than one, and defaulting to the only host otherwis
 | **xunit v3 `TestContext.Current.CancellationToken`** | Replaces `CancellationToken.None` everywhere. The library supplies it to every step automatically (C8). The xUnit1051 analyser will flag every awaited call in consumer code that omits it; step lambdas that receive the token make compliance natural. |
 | **`IAsyncLifetime` returning `ValueTask`** | Available, but **not needed** by this design: the chain owns setup and teardown, and the fixture is `IAsyncDisposable`. xunit v3 also disposes a test class that implements `IAsyncDisposable`; the library does not require it, and a test class need implement nothing. `IAsyncLifetime` is the tool for a *class-shared* resource, which this library deliberately does not provide: one host per test (C17). |
 | **`WebApplicationFactory` vs a hand-rolled test host** | `WebApplicationFactory` gives in-memory hosting, `ConfigureTestServices`, `CreateClient` with redirect control, access to `Services`, and correct startup-failure propagation — replacing the hand-rolled host for entry-point hosts. For **test-composed** applications (which have no entry point), building a `WebApplication` with the test server (`UseTestServer`) is simpler than forcing a factory. For **real sockets**, the factory's .NET 10 Kestrel mode (`UseKestrel`) is used; the library never binds Kestrel by hand. That mode needs an entry point to load, so socket hosting is for entry-point hosts only, and a test-composed host cannot be put on sockets (C22). |
-| **Dynamic skip (`Assert.Skip`, `Assert.SkipUnless`, `Assert.SkipWhen`; `SkipUnless`/`SkipType` on fact attributes)** | Replaces a fact attribute that sets `Skip` in its constructor. The test is evaluated at run time and reported as skipped with a reason, per test, with no process-wide cache. The integration attributes are built on the native properties, with the caller-file/line constructor xUnit3003 requires, and decide from the build-time integration marker (C12). xunit v3's **explicit tests** (`Explicit = true`) are an alternative gate worth knowing about, but they hide tests by default rather than skipping them visibly. |
+| **Dynamic skip (`Assert.Skip`, `Assert.SkipUnless`, `Assert.SkipWhen`; `SkipUnless`/`SkipType` on fact attributes)** | Replaces a fact attribute that sets `Skip` in its constructor. The test is evaluated at run time and reported as skipped with a reason, per test, with no process-wide cache. The integration attributes, with the caller-file/line constructor xUnit3003 requires, re-implement `IFactAttribute` so the build-time integration marker decides first and the test's own native skip properties apply only when it is present (C12). xunit v3's **explicit tests** (`Explicit = true`) are an alternative gate worth knowing about, but they hide tests by default rather than skipping them visibly. |
 | **NuGet `buildTransitive` MSBuild targets and the SDK's `AssemblyAttribute` item** | Replace a run-time configuration switch for integration. A package can ship targets that every consuming project imports, directly or transitively; one dedicated property (`FluentGwtIntegration`) then appends a compilation symbol to `DefineConstants` and emits an assembly-level marker through `AssemblyAttribute`, with no generated source of the library's own. Setting `DefineConstants` on the command line instead would replace the project's other constants (`DEBUG`, `TRACE`, the target-framework symbols) (C12). |
 | **`TimeProvider` / `FakeTimeProvider`** | Replaces wall-clock stamps in fixtures and the obsolete authentication clock. C24. |
 | **`Microsoft.Extensions.Http.Resilience`** | Standard resilience handlers add retries and timeouts: a stub returning 5xx triggers retries, slowing tests and changing call counts. Redirection must replace only the primary handler so resilience is still exercised (C16), and resilience delays become instant under `FakeTimeProvider`. Tests that are not about resilience may want it removed; that is a product-composition choice, not a library default. |

@@ -183,6 +183,16 @@ project is built with `-p:FluentGwtIntegration=true`, which also defines `INTEGR
 that only an integration build can compile. In an integration build, a `ServiceFixture`'s hosted
 services start before the act and stop at teardown.
 
+A test that applies only in some environments says so with xunit's own skip properties, which take
+effect in an integration build:
+
+```csharp
+public static bool IsWindows => OperatingSystem.IsWindows();
+
+[IntegrationFact(IntegrationJustification.DiskIo, "Runs the POSIX launcher", Skip = "POSIX only", SkipWhen = nameof(IsWindows))]
+public Task WhenLaunchedThenShellRuns() => ...
+```
+
 ### Theory data from the fixture
 
 ```csharp

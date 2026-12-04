@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Xunit;
+using Xunit.v3;
 
 namespace FluentGwt.Tests;
 
@@ -7,31 +8,20 @@ public sealed class IntegrationTests
 {
 	private const IntegrationJustification Justification = IntegrationJustification.NetworkIo | IntegrationJustification.MultipleThreads;
 	private const string Reason = "Publishes to the real message bus";
+#if !INTEGRATION
+	private const string GateMessage = "Integration disabled (built without FluentGwtIntegration=true). Justification: NetworkIo, MultipleThreads. Reason: Publishes to the real message bus";
+#endif
+	private const string OwnSkip = "Applies only where the condition holds";
 
-	[Fact]
-	public Task WhenIntegrationFactIsDeclaredThenItSkipsUnlessTheGateIsOpen()
-		=> new IntegrationFactAttribute(Justification, Reason)
-			.Given()
-			.When(x => (x.SkipUnless, x.SkipType))
-			.Then(skip => skip.Should().Be((nameof(IntegrationGate.IsOpen), typeof(IntegrationGate))));
+	public static bool Applies => true;
 
-	[Fact]
-	public Task WhenMarkerIsAbsentThenIntegrationFactIsSkippedWithJustificationAndReason()
-		=> new IntegrationFactAttribute(Justification, Reason)
-			.Given()
-			.When(x => x.Skip)
-			.Then(message => message.Should().Be(
-				"Integration disabled (built without FluentGwtIntegration=true). Justification: NetworkIo, MultipleThreads. Reason: Publishes to the real message bus"));
-
-	[Fact]
-	public Task WhenIntegrationTheoryIsDeclaredThenEveryRowSkipsWithTheMessageUnlessTheGateIsOpen()
-		=> new IntegrationTheoryAttribute(Justification, Reason)
-			.Given()
-			.When(x => (x.Skip, x.SkipUnless, x.SkipType))
-			.Then(skip => skip.Should().Be((
-				"Integration disabled (built without FluentGwtIntegration=true). Justification: NetworkIo, MultipleThreads. Reason: Publishes to the real message bus",
-				nameof(IntegrationGate.IsOpen),
-				typeof(IntegrationGate))));
+	public static IEnumerable<TheoryDataRow<int>> RowsNeedingIntegration()
+	{
+		if (!IntegrationGate.IsOpen)
+			throw new InvalidOperationException("Theory data was enumerated while the integration gate was closed.");
+		yield return new(1);
+		yield return new(2);
+	}
 
 	[Fact]
 	public Task WhenIntegrationFactHasNoJustificationThenItIsRefused()
@@ -47,6 +37,20 @@ public sealed class IntegrationTests
 			.When(_ => new IntegrationFactAttribute(Justification, " "))
 			.ThenThrows<ArgumentException>(e => e.Message.Should().Contain("reason"));
 
+	[Fact]
+	public Task WhenIntegrationFactIsDeclaredThenItKeepsItsJustificationAndReason()
+		=> new IntegrationFactAttribute(Justification, Reason)
+			.Given()
+			.When(x => (x.Justification, x.Reason))
+			.Then(declared => declared.Should().Be((Justification, Reason)));
+
+	[Fact]
+	public Task WhenTestStartsAChildProcessThenItsJustificationSaysSo()
+		=> new IntegrationFactAttribute(IntegrationJustification.DiskIo | IntegrationJustification.ChildProcess, Reason)
+			.Given()
+			.When(x => x.Justification.ToString())
+			.Then(justification => justification.Should().Be("DiskIo, ChildProcess"));
+
 #if !INTEGRATION
 	[Fact]
 	public Task WhenMarkerIsAbsentThenTheGateIsClosed()
@@ -54,10 +58,59 @@ public sealed class IntegrationTests
 			.With(Reason)
 			.When(_ => IntegrationGate.IsOpen)
 			.Then(open => open.Should().BeFalse());
+
+	[Fact]
+	public Task WhenMarkerIsAbsentThenIntegrationFactIsSkippedWithJustificationAndReason()
+		=> new IntegrationFactAttribute(Justification, Reason)
+			.Given()
+			.When(x => SkippingOf(x))
+			.Then(skipping => skipping.Should().Be((GateMessage, null, null, null)));
+
+	[Fact]
+	public Task WhenMarkerIsAbsentThenIntegrationFactIgnoresItsOwnSkipCondition()
+		=> new IntegrationFactAttribute(Justification, Reason) { Skip = OwnSkip, SkipUnless = nameof(Applies), SkipType = typeof(IntegrationTests) }
+			.Given()
+			.When(x => SkippingOf(x))
+			.Then(skipping => skipping.Should().Be((GateMessage, null, null, null)));
+
+	[Fact]
+	public Task WhenMarkerIsAbsentThenIntegrationTheoryIgnoresItsOwnSkipCondition()
+		=> new IntegrationTheoryAttribute(Justification, Reason) { Skip = OwnSkip, SkipWhen = nameof(Applies) }
+			.Given()
+			.When(x => SkippingOf(x))
+			.Then(skipping => skipping.Should().Be((GateMessage, null, null, null)));
+#else
+	[Fact]
+	public Task WhenMarkerIsPresentThenIntegrationFactIsNotSkipped()
+		=> new IntegrationFactAttribute(Justification, Reason)
+			.Given()
+			.When(x => SkippingOf(x))
+			.Then(skipping => skipping.Should().Be((null, null, null, null)));
+
+	[Fact]
+	public Task WhenMarkerIsPresentThenIntegrationFactAppliesItsOwnSkipCondition()
+		=> new IntegrationFactAttribute(Justification, Reason) { Skip = OwnSkip, SkipUnless = nameof(Applies), SkipType = typeof(IntegrationTests) }
+			.Given()
+			.When(x => SkippingOf(x))
+			.Then(skipping => skipping.Should().Be((OwnSkip, nameof(Applies), null, typeof(IntegrationTests))));
+
+	[Fact]
+	public Task WhenMarkerIsPresentThenIntegrationTheoryAppliesItsOwnSkipCondition()
+		=> new IntegrationTheoryAttribute(Justification, Reason) { Skip = OwnSkip, SkipWhen = nameof(Applies) }
+			.Given()
+			.When(x => SkippingOf(x))
+			.Then(skipping => skipping.Should().Be((OwnSkip, null, nameof(Applies), null)));
 #endif
 
 	[IntegrationFact(IntegrationJustification.DiskIo, "Proves an integration build runs integration facts")]
 	public Task WhenMarkerIsPresentThenIntegrationFactRuns()
+		=> Given
+			.With(Reason)
+			.When(_ => IntegrationGate.IsOpen)
+			.Then(open => open.Should().BeTrue());
+
+	[IntegrationFact(IntegrationJustification.DiskIo, "Proves the gate outranks a test's own condition", Skip = OwnSkip, SkipUnless = nameof(Applies))]
+	public Task WhenOwnSkipConditionWouldRunTheTestThenOnlyAnIntegrationBuildRunsIt()
 		=> Given
 			.With(Reason)
 			.When(_ => IntegrationGate.IsOpen)
@@ -71,4 +124,15 @@ public sealed class IntegrationTests
 			.With(row)
 			.When(_ => IntegrationGate.IsOpen)
 			.Then(open => open.Should().BeTrue());
+
+	[IntegrationTheory(IntegrationJustification.NetworkIo, "Proves a closed gate never enumerates theory data")]
+	[MemberData(nameof(RowsNeedingIntegration))]
+	public Task WhenMarkerIsAbsentThenIntegrationTheoryDataIsNotEnumerated(int row)
+		=> Given
+			.With(row)
+			.When(_ => IntegrationGate.IsOpen)
+			.Then(open => open.Should().BeTrue());
+
+	private static (string? Skip, string? SkipUnless, string? SkipWhen, Type? SkipType) SkippingOf(IFactAttribute attribute)
+		=> (attribute.Skip, attribute.SkipUnless, attribute.SkipWhen, attribute.SkipType);
 }

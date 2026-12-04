@@ -4,7 +4,7 @@ namespace FluentGwt.Tests;
 
 public sealed partial class BuildTargetTests
 {
-	private const IntegrationJustification BuildsSamples = IntegrationJustification.DiskIo | IntegrationJustification.MultipleThreads;
+	private const IntegrationJustification BuildsSamples = IntegrationJustification.DiskIo | IntegrationJustification.MultipleThreads | IntegrationJustification.ChildProcess;
 	private const string BuildsSamplesReason = "Builds and runs a sample project with the .NET SDK";
 
 	[IntegrationFact(BuildsSamples, BuildsSamplesReason)]

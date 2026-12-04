@@ -6,7 +6,7 @@ namespace FluentGwt.Tests;
 
 public sealed partial class PackageTests
 {
-	private const IntegrationJustification PacksTheSolution = IntegrationJustification.DiskIo | IntegrationJustification.MultipleThreads;
+	private const IntegrationJustification PacksTheSolution = IntegrationJustification.DiskIo | IntegrationJustification.MultipleThreads | IntegrationJustification.ChildProcess;
 	private const string PacksTheSolutionReason = "Packs the whole solution with the .NET SDK and reads the packages";
 
 	private static readonly string[] _Packages = ["FluentGwt", "FluentGwt.AspNetCore", "FluentGwt.Bogus", "FluentGwt.Http", "FluentGwt.Moq", "FluentGwt.Xunit"];

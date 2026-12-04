@@ -1,10 +1,13 @@
 using System.Runtime.CompilerServices;
 using Xunit;
+using Xunit.v3;
 
 namespace FluentGwt;
 
-public sealed class IntegrationTheoryAttribute : TheoryAttribute
+public sealed class IntegrationTheoryAttribute : TheoryAttribute, IFactAttribute
 {
+	private readonly string _gateMessage;
+
 	public IntegrationTheoryAttribute(
 		IntegrationJustification justification,
 		string reason,
@@ -12,9 +15,7 @@ public sealed class IntegrationTheoryAttribute : TheoryAttribute
 		[CallerLineNumber] int sourceLineNumber = -1)
 		: base(sourceFilePath, sourceLineNumber)
 	{
-		Skip = IntegrationGate.SkipMessage(justification, reason);
-		SkipUnless = nameof(IntegrationGate.IsOpen);
-		SkipType = typeof(IntegrationGate);
+		_gateMessage = IntegrationGate.SkipMessage(justification, reason);
 		Justification = justification;
 		Reason = reason;
 	}
@@ -22,4 +23,12 @@ public sealed class IntegrationTheoryAttribute : TheoryAttribute
 	public IntegrationJustification Justification { get; }
 
 	public string Reason { get; }
+
+	string? IFactAttribute.Skip => IntegrationGate.IsOpen ? Skip : _gateMessage;
+
+	string? IFactAttribute.SkipUnless => IntegrationGate.IsOpen ? SkipUnless : null;
+
+	string? IFactAttribute.SkipWhen => IntegrationGate.IsOpen ? SkipWhen : null;
+
+	Type? IFactAttribute.SkipType => IntegrationGate.IsOpen ? SkipType : null;
 }

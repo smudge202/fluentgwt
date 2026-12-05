@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using AwesomeAssertions;
 using Xunit;
 using Xunit.v3;
@@ -6,8 +7,8 @@ namespace FluentGwt.Tests;
 
 public sealed class IntegrationTests
 {
-	private const IntegrationJustification Justification = IntegrationJustification.NetworkIo | IntegrationJustification.MultipleThreads;
-	private const string Reason = "Publishes to the real message bus";
+	internal const IntegrationJustification Justification = IntegrationJustification.NetworkIo | IntegrationJustification.MultipleThreads;
+	internal const string Reason = "Publishes to the real message bus";
 #if !INTEGRATION
 	private const string GateMessage = "Integration disabled (built without FluentGwtIntegration=true). Justification: NetworkIo, MultipleThreads. Reason: Publishes to the real message bus";
 #endif
@@ -51,6 +52,34 @@ public sealed class IntegrationTests
 			.When(x => x.Justification.ToString())
 			.Then(justification => justification.Should().Be("DiskIo, ChildProcess"));
 
+	[Fact]
+	public Task WhenIntegrationFactIsDerivedThenItKeepsTheJustificationAndReasonItNames()
+		=> new MessageBusFactAttribute()
+			.Given()
+			.When(x => (x.Justification, x.Reason))
+			.Then(declared => declared.Should().Be((Justification, Reason)));
+
+	[Fact]
+	public Task WhenIntegrationTheoryIsDerivedThenItKeepsTheJustificationAndReasonItNames()
+		=> new MessageBusTheoryAttribute()
+			.Given()
+			.When(x => (x.Justification, x.Reason))
+			.Then(declared => declared.Should().Be((Justification, Reason)));
+
+	[Fact]
+	public Task WhenIntegrationFactIsDerivedThenItsSourceIsWhereItIsApplied()
+		=> Given
+			.With(Reason)
+			.When(_ => (Applied: SourceOf(new MessageBusFactAttribute()), Expected: Here()))
+			.Then(source => source.Applied.Should().Be(source.Expected));
+
+	[Fact]
+	public Task WhenIntegrationTheoryIsDerivedThenItsSourceIsWhereItIsApplied()
+		=> Given
+			.With(Reason)
+			.When(_ => (Applied: SourceOf(new MessageBusTheoryAttribute()), Expected: Here()))
+			.Then(source => source.Applied.Should().Be(source.Expected));
+
 #if !INTEGRATION
 	[Fact]
 	public Task WhenMarkerIsAbsentThenTheGateIsClosed()
@@ -79,6 +108,20 @@ public sealed class IntegrationTests
 			.Given()
 			.When(x => SkippingOf(x))
 			.Then(skipping => skipping.Should().Be((GateMessage, null, null, null)));
+
+	[Fact]
+	public Task WhenMarkerIsAbsentThenDerivedIntegrationFactIsSkippedWithItsJustificationAndReason()
+		=> new MessageBusFactAttribute { Skip = OwnSkip, SkipWhen = nameof(Applies) }
+			.Given()
+			.When(x => SkippingOf(x))
+			.Then(skipping => skipping.Should().Be((GateMessage, null, null, null)));
+
+	[Fact]
+	public Task WhenMarkerIsAbsentThenDerivedIntegrationTheoryIsSkippedWithItsJustificationAndReason()
+		=> new MessageBusTheoryAttribute { Skip = OwnSkip, SkipWhen = nameof(Applies) }
+			.Given()
+			.When(x => SkippingOf(x))
+			.Then(skipping => skipping.Should().Be((GateMessage, null, null, null)));
 #else
 	[Fact]
 	public Task WhenMarkerIsPresentThenIntegrationFactIsNotSkipped()
@@ -100,7 +143,37 @@ public sealed class IntegrationTests
 			.Given()
 			.When(x => SkippingOf(x))
 			.Then(skipping => skipping.Should().Be((OwnSkip, null, nameof(Applies), null)));
+
+	[Fact]
+	public Task WhenMarkerIsPresentThenDerivedIntegrationFactAppliesItsOwnSkipCondition()
+		=> new MessageBusFactAttribute { Skip = OwnSkip, SkipWhen = nameof(Applies) }
+			.Given()
+			.When(x => SkippingOf(x))
+			.Then(skipping => skipping.Should().Be((OwnSkip, null, nameof(Applies), null)));
+
+	[Fact]
+	public Task WhenMarkerIsPresentThenDerivedIntegrationTheoryAppliesItsOwnSkipCondition()
+		=> new MessageBusTheoryAttribute { Skip = OwnSkip, SkipWhen = nameof(Applies) }
+			.Given()
+			.When(x => SkippingOf(x))
+			.Then(skipping => skipping.Should().Be((OwnSkip, null, nameof(Applies), null)));
 #endif
+
+	[MessageBusFact]
+	public Task WhenMarkerIsPresentThenDerivedIntegrationFactRuns()
+		=> Given
+			.With(Reason)
+			.When(_ => IntegrationGate.IsOpen)
+			.Then(open => open.Should().BeTrue());
+
+	[MessageBusTheory]
+	[InlineData(1)]
+	[InlineData(2)]
+	public Task WhenMarkerIsPresentThenDerivedIntegrationTheoryRuns(int row)
+		=> Given
+			.With(row)
+			.When(_ => IntegrationGate.IsOpen)
+			.Then(open => open.Should().BeTrue());
 
 	[IntegrationFact(IntegrationJustification.DiskIo, "Proves an integration build runs integration facts")]
 	public Task WhenMarkerIsPresentThenIntegrationFactRuns()
@@ -135,4 +208,10 @@ public sealed class IntegrationTests
 
 	private static (string? Skip, string? SkipUnless, string? SkipWhen, Type? SkipType) SkippingOf(IFactAttribute attribute)
 		=> (attribute.Skip, attribute.SkipUnless, attribute.SkipWhen, attribute.SkipType);
+
+	private static (string? File, int? Line) SourceOf(IFactAttribute attribute)
+		=> (attribute.SourceFilePath, attribute.SourceLineNumber);
+
+	private static (string? File, int? Line) Here([CallerFilePath] string? file = null, [CallerLineNumber] int line = -1)
+		=> (file, line);
 }

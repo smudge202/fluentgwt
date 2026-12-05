@@ -1,10 +1,12 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using Xunit;
 using Xunit.v3;
 
 namespace FluentGwt;
 
-public sealed class IntegrationFactAttribute : FactAttribute, IFactAttribute
+[SuppressMessage("Performance", "CA1813", Justification = "Unsealed so a project can name its own integration attribute with the justification and reason fixed once.")]
+public class IntegrationFactAttribute : FactAttribute, IFactAttribute
 {
 	private readonly string _gateMessage;
 

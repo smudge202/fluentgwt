@@ -889,6 +889,11 @@ the choice belongs to the build: it is visible in the command that produced the 
     The attributes achieve this by re-implementing xunit's `IFactAttribute`, through which xunit
     reads them. Every other xunit property (`SkipExceptions`, `Explicit`, `Timeout`,
     `DisplayName`) behaves as it does on `[Fact]`.
+  - Both attributes are unsealed, so a project can fix a justification and reason once under a
+    name of its own, keeping the gate:
+    `internal sealed class ServerProcessFactAttribute([CallerFilePath] string? sourceFilePath = null, [CallerLineNumber] int sourceLineNumber = -1) : IntegrationFactAttribute(IntegrationJustification.ChildProcess, "Starts the built server over stdio", sourceFilePath, sourceLineNumber);`.
+    The derived attribute passes the caller file and line through, so each test is reported at its
+    own declaration.
   - The attribute is written once per test. No `#if` around it is needed: an assembly built without
     the property still compiles, discovers and reports every integration test, as skipped.
 - **Fixture-container hosted services** — when integration is enabled, phase 4 resolves every
@@ -983,6 +988,10 @@ public static Given<Fixture> GivenNoBackgroundWork(this Given<Fixture> given)
 - `WhenMarkerIsAbsentThenIntegrationTheoryDataIsNotEnumerated`
 - `WhenMarkerIsAbsentThenIntegrationFactIgnoresItsOwnSkipCondition`
 - `WhenMarkerIsPresentThenIntegrationFactAppliesItsOwnSkipCondition`
+- `WhenIntegrationFactIsDerivedThenItKeepsTheJustificationAndReasonItNames`
+- `WhenIntegrationFactIsDerivedThenItsSourceIsWhereItIsApplied`
+- `WhenMarkerIsAbsentThenDerivedIntegrationFactIsSkippedWithItsJustificationAndReason`
+- `WhenMarkerIsPresentThenDerivedIntegrationFactRuns`
 - `WhenIntegrationPropertyIsSetThenIntegrationSymbolIsDefined`
 - `WhenIntegrationPropertyIsSetThenMarkerIsEmitted`
 - `WhenIntegrationPropertyIsUnsetThenNoSymbolAndNoMarker`

@@ -193,6 +193,20 @@ public static bool IsWindows => OperatingSystem.IsWindows();
 public Task WhenLaunchedThenShellRuns() => ...
 ```
 
+Tests that share a justification and reason can name them once, in an attribute of the project's
+own:
+
+```csharp
+internal sealed class ServerProcessFactAttribute([CallerFilePath] string? sourceFilePath = null, [CallerLineNumber] int sourceLineNumber = -1)
+	: IntegrationFactAttribute(IntegrationJustification.ChildProcess, "Starts the built server over stdio", sourceFilePath, sourceLineNumber);
+
+[ServerProcessFact]
+public Task WhenServerStartsThenItListsItsTools() => ...
+```
+
+Pass the caller file and line through, so each test is reported at its own declaration.
+`IntegrationTheoryAttribute` derives the same way.
+
 ### Theory data from the fixture
 
 ```csharp

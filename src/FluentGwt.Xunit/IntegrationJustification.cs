@@ -10,4 +10,5 @@ public enum IntegrationJustification
 	MultipleThreads = 8,
 	ThreadSynchronisation = 16,
 	ChildProcess = 32,
+	Display = 64,
 }

@@ -5,7 +5,7 @@ using Xunit.v3;
 
 namespace FluentGwt.Tests;
 
-public sealed class IntegrationTests
+public sealed partial class IntegrationTests
 {
 	internal const IntegrationJustification Justification = IntegrationJustification.NetworkIo | IntegrationJustification.MultipleThreads;
 	internal const string Reason = "Publishes to the real message bus";
@@ -51,6 +51,13 @@ public sealed class IntegrationTests
 			.Given()
 			.When(x => x.Justification.ToString())
 			.Then(justification => justification.Should().Be("DiskIo, ChildProcess"));
+
+	[Fact]
+	public Task WhenTestNeedsADisplayThenItsJustificationSaysSo()
+		=> new IntegrationFactAttribute(IntegrationJustification.Display, Reason)
+			.Given()
+			.When(x => x.Justification.ToString())
+			.Then(justification => justification.Should().Be("Display"));
 
 	[Fact]
 	public Task WhenIntegrationFactIsDerivedThenItKeepsTheJustificationAndReasonItNames()

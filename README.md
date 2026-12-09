@@ -219,6 +219,19 @@ public Task WhenServerStartsThenItListsItsTools() => ...
 Pass the caller file and line through, so each test is reported at its own declaration.
 `IntegrationTheoryAttribute` derives the same way.
 
+A project whose tests need a justification `IntegrationJustification` does not name brings its own
+flags enum, and the skip message names its flags:
+
+```csharp
+[Flags]
+internal enum RenderingJustification { None = 0, Window = 1, Gpu = 2 }
+
+[IntegrationFact<RenderingJustification>(RenderingJustification.Window | RenderingJustification.Gpu, "Opens a real window and draws frames")]
+public Task WhenGameRunsThenTheSquareIsDrawn() => ...
+```
+
+`IntegrationTheory<Justifications>` works the same way, and both derive like the non-generic forms.
+
 ### Theory data from the fixture
 
 ```csharp

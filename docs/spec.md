@@ -882,8 +882,9 @@ the choice belongs to the build: it is visible in the command that produced the 
   - Each takes an `IntegrationJustification` and a reason, in that order, followed by the
     caller-file/line parameters xunit v3 requires.
   - `IntegrationJustification` is a `[Flags]` enum: `NetworkIo`, `DiskIo`, `UnsafeCode`,
-    `MultipleThreads`, `ThreadSynchronisation`, `ChildProcess`. It says *what* makes the test an
-    integration test; the reason says *why*, in the author's words.
+    `MultipleThreads`, `ThreadSynchronisation`, `ChildProcess`, `Display` (a desktop session, a
+    window or a GPU). It says *what* makes the test an integration test; the reason says *why*, in
+    the author's words.
   - A zero justification or an empty reason is reported as a failed test, never run and never
     skipped.
   - With the marker absent, the test is reported as *skipped* with the message `Integration
@@ -903,6 +904,14 @@ the choice belongs to the build: it is visible in the command that produced the 
     `internal sealed class ServerProcessFactAttribute([CallerFilePath] string? sourceFilePath = null, [CallerLineNumber] int sourceLineNumber = -1) : IntegrationFactAttribute(IntegrationJustification.ChildProcess, "Starts the built server over stdio", sourceFilePath, sourceLineNumber);`.
     The derived attribute passes the caller file and line through, so each test is reported at its
     own declaration.
+  - A project whose tests need a justification the enum does not name declares its own `[Flags]`
+    enum and passes it to the generic forms, `[IntegrationFact<Justifications>]` and
+    `[IntegrationTheory<Justifications>]`, constrained to `struct, Enum`. They gate exactly as the
+    non-generic forms do, and refuse a zero justification and an empty reason the same way; the
+    skip message names the project's own flags:
+    `[IntegrationFact<RenderingJustification>(RenderingJustification.Window | RenderingJustification.Gpu, "Opens a real window and draws frames")]`.
+    The non-generic attributes are the generic ones closed over `IntegrationJustification`, and
+    the generic forms are unsealed in the same way.
   - The attribute is written once per test. No `#if` around it is needed: an assembly built without
     the property still compiles, discovers and reports every integration test, as skipped.
 - **Fixture-container hosted services** — when integration is enabled, phase 4 resolves every
@@ -1001,6 +1010,12 @@ public static Given<Fixture> GivenNoBackgroundWork(this Given<Fixture> given)
 - `WhenIntegrationFactIsDerivedThenItsSourceIsWhereItIsApplied`
 - `WhenMarkerIsAbsentThenDerivedIntegrationFactIsSkippedWithItsJustificationAndReason`
 - `WhenMarkerIsPresentThenDerivedIntegrationFactRuns`
+- `WhenTestNeedsADisplayThenItsJustificationSaysSo`
+- `WhenConsumerJustificationIsZeroThenItIsRefused`
+- `WhenMarkerIsAbsentThenConsumerJustifiedFactIsSkippedNamingTheConsumerFlags`
+- `WhenMarkerIsPresentThenConsumerJustifiedFactRuns`
+- `WhenMarkerIsPresentThenConsumerJustifiedTheoryRuns`
+- `WhenMarkerIsPresentThenDerivedConsumerJustifiedFactRuns`
 - `WhenIntegrationPropertyIsSetThenIntegrationSymbolIsDefined`
 - `WhenIntegrationPropertyIsSetThenMarkerIsEmitted`
 - `WhenIntegrationPropertyIsUnsetThenNoSymbolAndNoMarker`
@@ -2207,8 +2222,9 @@ All in the root namespace `FluentGwt` (extension classes included, so a test fil
 | `abstract class TestRunnerAttribute` | Assembly-level attribute supplying the test token; core reads it from the entry assembly (the test executable under Microsoft.Testing.Platform). The xunit package derives `XunitTestRunnerAttribute`, and its build targets stamp it on every consuming project. |
 
 **Xunit package** — `[IntegrationFact(justification, reason)]`, `[IntegrationTheory(justification,
-reason)]`, `[Flags] enum IntegrationJustification` (`NetworkIo`, `DiskIo`, `UnsafeCode`,
-`MultipleThreads`, `ThreadSynchronisation`, `ChildProcess`), the `buildTransitive` targets reading the MSBuild
+reason)]`, their generic forms over a project's own enum (`[IntegrationFact<Justifications>]`,
+`[IntegrationTheory<Justifications>]`), `[Flags] enum IntegrationJustification` (`NetworkIo`, `DiskIo`, `UnsafeCode`,
+`MultipleThreads`, `ThreadSynchronisation`, `ChildProcess`, `Display`), the `buildTransitive` targets reading the MSBuild
 property `FluentGwtIntegration` and defining the `INTEGRATION` symbol, `FixtureData<Fixture, Value>`,
 `FixtureData` and its `FixtureRow<Value>` rows, the test-output log sink, test identity for `TestId`, and the
 `XunitTestRunnerAttribute` supplying the test token, and `IntegrationGate.IsOpen`, the static property the integration attributes are gated on.

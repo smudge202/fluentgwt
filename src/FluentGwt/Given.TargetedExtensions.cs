@@ -4,35 +4,8 @@ namespace FluentGwt;
 
 public static class GivenExtensions
 {
-	private const string ChainStateIsRemoved = "Chain state is removed in 2.0; keep the value on the fixture instead - see README";
-	private const string RowStateIsRemoved = "Chain state is removed in 2.0; use Given(row, (x, value) => ...) to put the row's value on the fixture - see README";
-
 	public static Given<Target> Given<Target>(this Target target) =>
 		new(target);
-
-	[Obsolete(ChainStateIsRemoved)]
-	[OverloadResolutionPriority(-4)]
-	public static Given<Target> Given<Target, Value>(this Target target, Value state)
-	{
-		if (typeof(Target) == typeof(Value))
-			throw new InvalidOperationException(
-				$"The target of the Given cannot be replaced by adding another default {typeof(Target)} - consider using a named or keyed instance");
-		return target.Given(StateHolder.DefaultKey, state);
-	}
-
-	[Obsolete(ChainStateIsRemoved)]
-	[OverloadResolutionPriority(-1)]
-	public static Given<Target> Given<Target, Value>(this Target target, string name, Value state) =>
-		target.Given((object)name, state);
-
-	[Obsolete(ChainStateIsRemoved)]
-	[OverloadResolutionPriority(-1)]
-	public static Given<Target> Given<Target, Value>(this Target target, object key, Value state)
-	{
-		var given = target.Given();
-		given.AddState(key, () => state);
-		return given;
-	}
 
 	[OverloadResolutionPriority(-2)]
 	public static Given<Target> Given<Target>(this Target target, Action<Target> transition) =>
@@ -100,45 +73,6 @@ public static class GivenExtensions
 	{
 		ArgumentNullException.ThrowIfNull(transition);
 		return new(target, x => transition(x, Runner.Token).AsTask());
-	}
-
-	[Obsolete(ChainStateIsRemoved)]
-	[OverloadResolutionPriority(-2)]
-	public static GivenBase<Target> Given<Target, Value>(this GivenBase<Target> given, Value state) =>
-		given.Given(StateHolder.DefaultKey, state);
-
-	[Obsolete(ChainStateIsRemoved)]
-	public static GivenBase<Target> Given<Target, Value>(this GivenBase<Target> given, string name, Value state) =>
-		given.Given((object)name, state);
-
-	[Obsolete(ChainStateIsRemoved)]
-	public static GivenBase<Target> Given<Target, Value>(this GivenBase<Target> given, object key, Value state)
-	{
-		ArgumentNullException.ThrowIfNull(given);
-		given.AddState(key, () => state);
-		return given;
-	}
-
-	[Obsolete(ChainStateIsRemoved)]
-	[OverloadResolutionPriority(-2)]
-	public static Given<Target> Given<Target, Value>(this Given<Target> given, Value state)
-	{
-		if (typeof(Target) == typeof(Value))
-			throw new InvalidOperationException(
-				$"The target of the Given cannot be replaced by adding another default {typeof(Target)} - consider using a named or keyed instance");
-		return given.Given(StateHolder.DefaultKey, state);
-	}
-
-	[Obsolete(ChainStateIsRemoved)]
-	public static Given<Target> Given<Target, Value>(this Given<Target> given, string name, Value state) =>
-		given.Given((object)name, state);
-
-	[Obsolete(ChainStateIsRemoved)]
-	public static Given<Target> Given<Target, Value>(this Given<Target> given, object key, Value state)
-	{
-		ArgumentNullException.ThrowIfNull(given);
-		given.AddState(key, () => state);
-		return given;
 	}
 
 	public static Given<Target> Given<Target>(this Given<Target> given, Action<Target> transition) =>
@@ -243,11 +177,6 @@ public static class GivenExtensions
 
 	public static Given<Target> And<Target, Result>(this Given<Target> given, Func<Target, ValueTask<Result>> transition) => given.Given(transition);
 
-	[Obsolete(RowStateIsRemoved)]
-	[OverloadResolutionPriority(-1)]
-	public static Given<Target> Given<Target, Value>(this Target target, FixtureRow<Value> row) =>
-		target.Given().Given(row);
-
 	[OverloadResolutionPriority(-2)]
 	public static Given<Target> Given<Target, Value>(this Target target, FixtureRow<Value> row, Action<Target, Value> apply) =>
 		target.Given().Given(row, apply);
@@ -259,18 +188,6 @@ public static class GivenExtensions
 	[OverloadResolutionPriority(-2)]
 	public static Given<Target> Given<Target, Value>(this Target target, FixtureRow<Value> row, Func<Target, Value, ValueTask> apply) =>
 		target.Given().Given(row, apply);
-
-	[Obsolete(RowStateIsRemoved)]
-	public static Given<Target> Given<Target, Value>(this Given<Target> given, FixtureRow<Value> row)
-	{
-		ArgumentNullException.ThrowIfNull(given);
-		ArgumentNullException.ThrowIfNull(row);
-		return given.Given(x =>
-		{
-			var value = row.Evaluate(x);
-			given.AddState(StateHolder.DefaultKey, () => value);
-		});
-	}
 
 	public static Given<Target> Given<Target, Value>(this Given<Target> given, FixtureRow<Value> row, Action<Target, Value> apply)
 	{

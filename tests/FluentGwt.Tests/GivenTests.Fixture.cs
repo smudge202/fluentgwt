@@ -1,35 +1,15 @@
-using System.Reflection;
-
 namespace FluentGwt.Tests;
 
 public sealed partial class GivenTests
 {
-	internal const string Deprecated = "Covers chain state and untargeted chains until 2.0 removes them";
-
 	private Fixture Context { get; } = new();
 
 	internal sealed class Fixture
 	{
 		public Subject Subject { get; } = new();
-		public object State { get; } = new();
 		public Part First { get; } = new();
-		public Part Second { get; } = new();
-		public string Name { get; } = "state-name";
-		public object Key { get; } = new();
 		public int Value { get; } = 42;
 
-		public static IReadOnlyList<MemberInfo> ChainStateMembers()
-			=> [
-				.. typeof(GivenExtensions).GetMethods().Where(x => x.Name == "Given" && IsStateGiven(x.GetParameters())),
-				.. typeof(StateHolderExtensions).GetMethods(BindingFlags.Public | BindingFlags.Static),
-				.. typeof(Given).GetMethods(BindingFlags.Public | BindingFlags.Static).Where(x => x.Name == "With"),
-				.. typeof(Given).GetConstructors(),
-				.. typeof(UntargetedGivenExtensions).GetMethods(BindingFlags.Public | BindingFlags.Static),
-			];
-
-		private static bool IsStateGiven(ParameterInfo[] parameters)
-			=> parameters.Any(x => x.Name == "state")
-				|| (parameters.Length == 2 && parameters[1].ParameterType.IsGenericType && parameters[1].ParameterType.GetGenericTypeDefinition() == typeof(FixtureRow<>));
 	}
 
 	internal sealed class Subject

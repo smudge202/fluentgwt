@@ -164,7 +164,7 @@ after it — is awaited or converted to the `Task` a test method returns.
 
 | # | Phase | What runs |
 |---|---|---|
-| 1 | Immediate givens | Every given not marked deferred, in declaration order. State givens and transition givens interleave in the order written. |
+| 1 | Immediate givens | Every given not marked deferred, in declaration order. |
 | 2 | Host start | Every `FixtureHost` attached to the fixture (C17), started in attach order. An `ApplicationHost` attaches itself when it is created, and starts completely — the application's own hosted services included, whether or not integration is enabled, less any the test removed in arrangement (C12). |
 | 3 | Deferred givens | Every deferred given, in the order it was deferred. |
 | 4 | Integration start | Only when the test assembly carries the integration marker (C12): every `IHostedService` in the fixture container, started in registration order. |
@@ -284,10 +284,10 @@ Two different kinds of arrangement keep being conflated. A **state given** says 
 exists": a model, an identifier, an expected response. A **transition given** says "do this to the
 system": register a service, configure a mock, seed a row.
 
-Every step receives the fixture, so the fixture is where a value that steps share can be read. The
-chain holds only transitions. State kept on the chain is unreachable from the steps that would
-need it, and gives a delegate somewhere to land other than the transition it was written as, so it
-is deprecated and removed in 2.0.
+Every step receives the fixture, so a value that steps share lives on the fixture, where each of
+them can read it. The chain holds only transitions: a value kept on the chain would be out of the
+steps' reach, and would give a delegate somewhere to land other than the transition it was written
+as.
 
 ### Behaviour
 
@@ -305,15 +305,6 @@ is deprecated and removed in 2.0.
 - A value that later steps need is held by the fixture, set by a transition or declared as a
   property.
 
-Deprecated, and removed in 2.0. Each member is `[Obsolete]` and still behaves as before:
-
-- State on the chain: `Given(value)`, `Given(name, value)`, `Given(key, value)`, read back with
-  `Get<Value>()`, `Get<Value>(name)`, `Get<Value>(key)`. A delegate never binds them: every
-  transition overload outranks them.
-- `Given(row)`, which stores a theory row's value as chain state; `Given(row, (x, value) => ...)`
-  (C13) hands it to the fixture instead.
-- Untargeted chains: `Given.With(...)`, `new Given()` and the parameterless steps on them.
-
 ### Example
 
 ```csharp
@@ -330,8 +321,7 @@ public static Given<Fixture> GivenWorkerStarted(this Given<Fixture> given)
 
 ### Acceptance criteria
 
-The 2023 tests for targeted chains, deferral and ordered execution stand. Those for state and
-untargeted chains stand until 2.0, each marked `[Obsolete]`. Additionally:
+The 2023 tests for targeted chains, deferral and ordered execution stand. Additionally:
 
 - `WhenTargetIsGivenATransitionThenItDoesNotRunUntilExecution`
 - `WhenExtendedTargetedChainExecutesThenTransitionsRunInOrder`
@@ -348,7 +338,6 @@ untargeted chains stand until 2.0, each marked `[Obsolete]`. Additionally:
 - `WhenChainIsExtendedWithAValueTaskOfValueMethodGroupThenItRuns`
 - `WhenChainIsExtendedWithATransitionReturningAValueTaskOfValueThenItIsAwaited`
 - `WhenChainIsExtendedWithAndAndATransitionThatReturnsAValueThenItRuns`
-- `WhenChainStateOrAnUntargetedChainIsUsedThenItIsObsolete`
 - `WhenTargetIsGivenASynchronousMethodGroupThenItRuns`
 - `WhenTargetIsGivenAValueTaskMethodGroupThenItRuns`
 - `WhenTargetIsGivenACancellableValueTaskMethodGroupThenItRuns`
@@ -383,9 +372,7 @@ was the commonest deferred step, and seeding the running host had to be deferred
 ### Behaviour
 
 - `.Deferred()` marks the given immediately before it as deferred. Calling it with no preceding
-  given throws `InvalidOperationException`. "Given" here means a transition: state givens are
-  stored when declared and have nothing to defer, so `.Deferred()` after one marks the transition
-  before it. It is available on targeted chains, which is where fixtures live.
+  given throws `InvalidOperationException`.
 - Deferred givens run in phase 3, after host start, in the order they were deferred.
 - Host start is **not** a given the user defers: it is phase 2, automatic, and happens after all
   immediate givens however the chain is written (C17). This removes the commonest reason to defer.
@@ -1089,8 +1076,7 @@ unseeded randomness, so a failure on one run could not be reproduced on the next
     chain on another fixture type fails as an arrangement failure naming both types.
   - The row is evaluated against the per-test fixture during phase 1, after the givens before it.
     `Given(row, (x, value) => ...)` hands the value to the fixture, which is where steps read it.
-    It has sync, `Task` and `ValueTask` forms (C8). `Given(row)`, which stores the value as chain
-    state, is deprecated with the rest of chain state (C2).
+    It has sync, `Task` and `ValueTask` forms (C8).
 - `TheoryRandom.Create(seed)` gives row generators a `System.Random` from an explicit seed — never
   an unseeded generator — so generated rows are identical on every enumeration. `FluentGwtSeed`
   (C14), when set, overrides that seed too; `TheoryRandom.Create(seed, configuration)` takes the
@@ -2195,7 +2181,6 @@ All in the root namespace `FluentGwt` (extension classes included, so a test fil
 | `target.Given()` | Existing entry point. |
 | `.Given(«step»)` | Transition givens (existing, widened to steps that return a value, which is ignored). |
 | `.Given(row, «step»)` | Hand a fixture-relative theory row to the fixture as `(x, value)`. |
-| `Given`, `Given.With(...)`, `.Given(value)`, `.Given(name, value)`, `.Given(key, value)`, `.Given(row)`, `.Get<Value>(...)` | Untargeted chains and chain state: deprecated, removed in 2.0 (C2). |
 | `.Deferred()` | Defer the preceding given to phase 3. |
 | `.And(«step»)` on `Given<Target>` | Another transition. |
 | `When<Target>`, `When<Target, Result>` | Act. |
@@ -2391,7 +2376,7 @@ the record and marked; the sections follow the later ruling.
 | 8 | Real token issuance | Out of scope. Real providers (Entra ID and the like) are replaced by stub handlers under the same scheme names, exposing the principal, the scheme and the authorisation decisions (C20). |
 | 9 | Naming | `FluentGwt` for package, assembly, root namespace, repository and solution; packages `FluentGwt`, `.Xunit`, `.AspNetCore`, `.Http`, `.Moq`, `.Bogus` (§31). |
 | 10 | A type the brief named but the 2023 code does not contain | Dropped from the document. |
-| 11 | Untargeted chains | Kept: simple tests need no fixture (C2). |
+| 11 | Untargeted chains | **Superseded.** ~~Kept: simple tests need no fixture.~~ Removed with chain state; a test with no fixture starts the chain from a value, `value.Given()` (C2). |
 | 12 | Seed scope and override | A fresh seed per fixture each run unless the fixture, or a common class it uses, declares one; reported on failure; replayed with `FluentGwtSeed` (C14). |
 | 13 | `ValidateOnBuild`/`ValidateScopes` | On by default for the fixture container, with an opt-out (C1). |
 | 14 | Assertion dependency in core | AwesomeAssertions (Apache-2.0) is acceptable, including in core for exception-expectation messages (C5, C6, §31). |

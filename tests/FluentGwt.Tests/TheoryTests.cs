@@ -23,14 +23,6 @@ public sealed partial class TheoryTests
 			.Then((x, received) => received.Should().BeOneOf(x.First, x.Second));
 
 	[Fact]
-	[Obsolete(GivenTests.Deprecated)]
-	public Task WhenFixtureRowIsGivenThenEvaluatedValueIsAvailableAsState()
-		=> Context
-			.Given()
-			.WhenGivingTheRowAndReadingItsState(FixtureRow<Part>.For<Fixture>("first", x => x.First))
-			.Then((x, state) => state.Should().BeSameAs(x.First));
-
-	[Fact]
 	public Task WhenFixtureRowIsGivenThenItIsEvaluatedAfterEarlierGivens()
 		=> Context
 			.Given(x => x.Received = x.Second)

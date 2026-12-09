@@ -138,6 +138,16 @@ Derive the fixture from `ServiceFixture` to compose and resolve through a real c
   limit in seconds, and 0 turns the check off. It is skipped while a debugger is attached.
 - `Logs` captures every log record for assertions; warnings and above also go to the test output
   (`FluentGwt:LogLevel` changes that).
+- `WaitForLog(record => ...)` waits for a record logged from another thread, such as a background
+  service ticking on `Time`, and returns it. Only records written since the current step began
+  count, so an earlier tick cannot satisfy it. After 5 seconds it fails listing the records of the
+  step and those before it; `FluentGwt:LogWaitLimit` changes the limit in seconds, and 0 waits
+  without one. There is no limit while a debugger is attached.
+
+  ```csharp
+  .When(x => x.Time.Advance(TimeSpan.FromSeconds(1)))
+  .Then(x => x.WaitForLog(r => r.Message == "Ticked"))
+  ```
 
 ### Seeds and test data
 

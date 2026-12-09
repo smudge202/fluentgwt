@@ -28,6 +28,7 @@ public abstract class ServiceFixture : IAsyncDisposable
 	private readonly string? _identity = Runner.TestIdentity;
 	private ServiceProvider? _provider;
 	private string _seedOrigin = "fresh";
+	private int _stepBeganAtLog;
 	private bool _composed;
 	private bool _validateOnBuild = true;
 	private bool _validateScopes = true;
@@ -115,6 +116,30 @@ public abstract class ServiceFixture : IAsyncDisposable
 		}
 	}
 
+	public async Task<FakeLogRecord> WaitForLog(Func<FakeLogRecord, bool> predicate, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(predicate);
+		var stepBegan = Volatile.Read(ref _stepBeganAtLog);
+		var limit = Debugger.IsAttached ? null : LogWaitLimit.From(Configuration);
+		using var waiting = CancellationTokenSource.CreateLinkedTokenSource(Cancellation, cancellationToken);
+		if (limit is { } wait)
+			waiting.CancelAfter(wait);
+		// The collector's stream of records ends only when its token is cancelled, so the limit
+		// expiring is reported by exception and turned here into a failure that lists the records.
+		try
+		{
+			var index = 0;
+			await foreach (var record in Logs.GetLogsAsync(waiting.Token))
+				if (index++ >= stepBegan && predicate(record))
+					return record;
+		}
+		catch (OperationCanceledException expired) when (limit is not null && !cancellationToken.IsCancellationRequested && !Cancellation.IsCancellationRequested)
+		{
+			throw new TimeoutException(LogWaitLimit.Describe(limit.Value, Logs.GetSnapshot(), stepBegan), expired);
+		}
+		throw new InvalidOperationException("The log collector stopped streaming records before the wait was cancelled.");
+	}
+
 	public void Configure(string key, string? value) => _configuration.Set(key, value);
 
 	[SuppressMessage("Reliability", "CA2000", Justification = "Logging owns the providers it is given and disposes them with itself.")]
@@ -160,6 +185,7 @@ public abstract class ServiceFixture : IAsyncDisposable
 
 	internal void BeginStep()
 	{
+		Volatile.Write(ref _stepBeganAtLog, Logs.Count);
 		if (_time.IsValueCreated)
 			_time.Value.BeginStep();
 	}

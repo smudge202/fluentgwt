@@ -1905,6 +1905,16 @@ parallel execution.
   configuration key `FluentGwt:LogLevel` (C11) overrides it with any `LogLevel` name.
 - `x.Logs` is a `FakeLogCollector` capturing **every** level for assertions, whatever the output
   level.
+- `x.WaitForLog(predicate, cancellationToken)` returns the first record matching the predicate that
+  was written since the current step began (each Given, host start, hosted-service start and the
+  act is a step, as in C24; a Then belongs to the act's step). A record that already exists when
+  the wait starts counts if the step wrote it; one written before the step never does, so a
+  background loop's earlier output cannot satisfy a later wait.
+- The wait is limited by `FluentGwt:LogWaitLimit` seconds of real time (default 5; `0` waits
+  without a limit) and has no limit while a debugger is attached. When the limit passes, the test
+  fails with a `TimeoutException` naming the limit and its key, and listing every captured record
+  of the step and, separately, those written before it. Cancelling the given token or the fixture's
+  `Cancellation` ends the wait with an `OperationCanceledException`, not a timeout.
 - The fixture captures the test's output writer when it is created, so work the test started in
   the background still writes to that test, and parallel tests never share output. A line written
   after the test has finished has no test to belong to and is dropped.
@@ -1933,6 +1943,11 @@ public Task WhenUpstreamFailsThenWarningIsLogged()
 - `WhenDebuggerIsDetachedThenInformationIsNotWritten`
 - `WhenLogIsWrittenThenItIsAvailableForAssertion`
 - `WhenTestsRunInParallelThenLogsAreAttributedToTheirTest`
+- `WhenRecordIsLoggedFromAnotherThreadThenWaitingForItReturnsIt`
+- `WhenRecordIsLoggedInTheStepBeforeWaitingThenWaitingForItReturnsIt`
+- `WhenMatchingRecordWasLoggedBeforeTheStepThenWaitingFailsListingIt`
+- `WhenNoRecordMatchesThenWaitingFailsListingTheRecordsOfTheStep`
+- `WhenLogWaitLimitIsInvalidThenWaitingFailsSayingWhy`
 
 ### Coverage
 

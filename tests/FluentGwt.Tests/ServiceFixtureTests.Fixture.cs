@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Time.Testing;
 
 namespace FluentGwt.Tests;
@@ -6,6 +7,7 @@ namespace FluentGwt.Tests;
 public sealed partial class ServiceFixtureTests
 {
 	private const string FrozenTimeLimit = "FluentGwt:FrozenTimeLimit";
+	private const string LogWaitLimit = "FluentGwt:LogWaitLimit";
 
 	private Fixture Context { get; } = new();
 
@@ -81,6 +83,25 @@ public sealed partial class ServiceFixtureTests
 		{
 			await Task.Delay(Interval, time, cancellationToken);
 			return 1;
+		}
+	}
+
+	internal sealed class Ticker(TimeProvider time, ILogger<Ticker> logger) : IDisposable
+	{
+		public const string Message = "Ticked";
+
+		private readonly PeriodicTimer _timer = new(Interval, time);
+
+		public static TimeSpan Interval { get; } = TimeSpan.FromSeconds(1);
+
+		public void Start() => _ = Task.Run(Run, CancellationToken.None);
+
+		public void Dispose() => _timer.Dispose();
+
+		private async Task Run()
+		{
+			while (await _timer.WaitForNextTickAsync(CancellationToken.None))
+				logger.LogInformation(Message);
 		}
 	}
 

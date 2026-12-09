@@ -1177,8 +1177,9 @@ name an isolated in-memory database, so tests running in parallel never shared s
   value.
 - **`x.TestId`** is a short identifier (twelve lowercase base-32 characters, safe in a database or
   schema name) **derived from the seed plus the test's identity** — the test class's full name, the
-  test method name and, for a theory, the row's display name (the label, for a `FixtureData` row) —
-  using a **stable** hash (not `string.GetHashCode`, which .NET randomises per process). It is
+  test method name and, for a theory, the row's display name (the label, for a `FixtureData` row),
+  whatever display name a runner or a `DisplayName` gives the test — using a **stable** hash
+  (not `string.GetHashCode`, which .NET randomises per process). It is
   therefore reproducible from the seed, and distinct between tests, and between theory rows, that
   share a seed. Without the xunit package the identity is the fixture type's full name.
 - A consequence worth knowing: two concurrent executions of the *same* test under the *same*
@@ -1219,6 +1220,7 @@ internal abstract class ProtocolFixture : ServiceFixture
 - `WhenTwoTestsShareASeedThenTheirTestIdsDiffer`
 - `WhenTheoryRowsShareASeedThenTheirTestIdsDiffer`
 - `WhenTestIdIsDerivedInSeparateProcessesThenItIsTheSame`
+- `WhenTheRunnerRenamesATestThenItsTestIdIsUnchanged`
 
 ### Coverage
 

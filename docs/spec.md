@@ -869,10 +869,11 @@ the choice belongs to the build: it is visible in the command that produced the 
   in the core package, so the core reads it without the xunit package. A project that does not use
   the xunit package may write `[assembly: IntegrationEnabled]` itself.
 - **Where the marker is read.** The integration attributes read it, through `IntegrationGate.IsOpen`,
-  from the entry assembly — the test executable itself under Microsoft.Testing.Platform. (xunit
-  asks the attribute for its skip state without naming the test class, so the test class's own
-  assembly is not available to it.) The fixture reads it from the assembly that declares its own
-  runtime type, and
+  from the test assembly xunit's test context names while it asks the attribute for its skip state.
+  xunit does not name the test class there, but it does name the assembly it is discovering, so the
+  answer is the same whether the test executable runs itself (Microsoft.Testing.Platform) or a
+  runner such as an IDE's discovers it in its own process. Outside an xunit context the entry
+  assembly is read. The fixture reads it from the assembly that declares its own runtime type, and
   exposes the answer as `ServiceFixture.IntegrationEnabled`. Under the library's convention — a
   nested `Fixture` in the test class — both are the test assembly. It is read per evaluation;
   nothing is cached for the process. "Integration is enabled", everywhere in this document, means
@@ -1002,6 +1003,8 @@ public static Given<Fixture> GivenNoBackgroundWork(this Given<Fixture> given)
 - `WhenMarkerIsPresentThenIntegrationFactRuns`
 - `WhenMarkerIsAbsentThenIntegrationTheoryIsSkippedWithTheMessage`
 - `WhenMarkerIsPresentThenIntegrationTheoryRuns`
+- `WhenARunnerDiscoversAMarkedTestAssemblyInItsOwnProcessThenTheGateIsOpen`
+- `WhenARunnerDiscoversAnUnmarkedTestAssemblyInItsOwnProcessThenTheGateIsClosed`
 - `WhenIntegrationFactHasNoJustificationOrReasonThenTestFails`
 - `WhenMarkerIsAbsentThenIntegrationTheoryDataIsNotEnumerated`
 - `WhenMarkerIsAbsentThenIntegrationFactIgnoresItsOwnSkipCondition`

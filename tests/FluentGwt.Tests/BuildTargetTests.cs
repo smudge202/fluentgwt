@@ -62,4 +62,18 @@ public sealed partial class BuildTargetTests
 			.GivenPackedLibraryReferencedThroughAHelperLibrary()
 			.WhenBuildingAndRunning("-p:FluentGwtIntegration=true")
 			.Then(report => report.Should().Contain("INTEGRATION").And.Contain("DEBUG").And.Contain("MARKER=True").And.Contain("RUNNER=True"));
+
+	[IntegrationFact(BuildsSamples, BuildsSamplesReason)]
+	public Task WhenARunnerDiscoversAMarkedTestAssemblyInItsOwnProcessThenTheGateIsOpen()
+		=> Context
+			.GivenHostDiscoveringATestAssemblyInItsOwnProcess()
+			.WhenBuildingAndRunning("-p:FluentGwtIntegration=true")
+			.Then(report => report.Should().Contain("SKIP=NONE"));
+
+	[IntegrationFact(BuildsSamples, BuildsSamplesReason)]
+	public Task WhenARunnerDiscoversAnUnmarkedTestAssemblyInItsOwnProcessThenTheGateIsClosed()
+		=> Context
+			.GivenHostDiscoveringATestAssemblyInItsOwnProcess()
+			.WhenBuildingAndRunning()
+			.Then(report => report.Should().Contain("SKIP=Integration disabled"));
 }

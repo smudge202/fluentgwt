@@ -74,7 +74,7 @@ public sealed partial class ServiceFixtureTests
 	[InlineData(2)]
 	public Task WhenTheoryRowsShareASeedThenTheirTestIdsDiffer(int row)
 		=> Context
-			.Given(row)
+			.Given()
 			.When(_ => new DeclaredSeedFixture().TestId)
 			.Then(id => id.Should().Be(row == 1 ? "dgytjwl6ds3b" : "h7hop4qw7bsw"));
 

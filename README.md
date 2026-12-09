@@ -68,11 +68,13 @@ internal static class OrderTestsFluent
 
 - `target.Given(x => ...)` declares a step. Nothing runs until the chain is awaited, then every
   step runs once, in the order written. Steps can be sync, `Task` or `ValueTask`.
-- `.Given(value)`, `.Given(name, value)`, `.Given(key, value)` store state on the chain, read back
-  with `.Get<Value>()`, `.Get<Value>(name)` or `.Get<Value>(key)`. Storing under the same key
-  replaces the value.
+- A step may return a value, or a `Task<Result>` or `ValueTask<Result>`. A task is awaited before
+  the next step; the value is ignored.
+- A value that later steps need lives on the fixture: set it in a step, or declare it as a property.
 - `.And(x => ...)` after a Given is another step, for reading.
-- A simple test needs no fixture: `Given.With(...)` starts a chain on nothing.
+- A simple test needs no fixture: `value.Given()` starts a chain on any value.
+- Chain state (`.Given(value)`, `.Get<Value>()` and their named and keyed forms), `.Given(row)` and
+  `Given.With(...)` are deprecated and removed in 2.0; keep the value on the fixture instead.
 
 ## When
 
@@ -136,6 +138,16 @@ Derive the fixture from `ServiceFixture` to compose and resolve through a real c
   limit in seconds, and 0 turns the check off. It is skipped while a debugger is attached.
 - `Logs` captures every log record for assertions; warnings and above also go to the test output
   (`FluentGwt:LogLevel` changes that).
+- `WaitForLog(record => ...)` waits for a record logged from another thread, such as a background
+  service ticking on `Time`, and returns it. Only records written since the current step began
+  count, so an earlier tick cannot satisfy it. After 5 seconds it fails listing the records of the
+  step and those before it; `FluentGwt:LogWaitLimit` changes the limit in seconds, and 0 waits
+  without one. There is no limit while a debugger is attached.
+
+  ```csharp
+  .When(x => x.Time.Advance(TimeSpan.FromSeconds(1)))
+  .Then(x => x.WaitForLog(r => r.Message == "Ticked"))
+  ```
 
 ### Seeds and test data
 
@@ -206,6 +218,19 @@ public Task WhenServerStartsThenItListsItsTools() => ...
 
 Pass the caller file and line through, so each test is reported at its own declaration.
 `IntegrationTheoryAttribute` derives the same way.
+
+A project whose tests need a justification `IntegrationJustification` does not name brings its own
+flags enum, and the skip message names its flags:
+
+```csharp
+[Flags]
+internal enum RenderingJustification { None = 0, Window = 1, Gpu = 2 }
+
+[IntegrationFact<RenderingJustification>(RenderingJustification.Window | RenderingJustification.Gpu, "Opens a real window and draws frames")]
+public Task WhenGameRunsThenTheSquareIsDrawn() => ...
+```
+
+`IntegrationTheory<Justifications>` works the same way, and both derive like the non-generic forms.
 
 ### Theory data from the fixture
 

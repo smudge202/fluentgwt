@@ -5,6 +5,7 @@ namespace FluentGwt.Tests;
 
 internal static class TheoryTestsFluent
 {
+	[Obsolete(GivenTests.Deprecated)]
 	public static When<Fixture, Part> WhenGivingTheRowAndReadingItsState(this Given<Fixture> given, FixtureRow<Part> row)
 		=> given.When(async x =>
 		{

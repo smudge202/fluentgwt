@@ -1,10 +1,17 @@
 using System.Reflection;
+using Xunit;
+using Xunit.v3;
 
 namespace FluentGwt;
 
 public static class IntegrationGate
 {
-	public static bool IsOpen => Assembly.GetEntryAssembly()?.IsDefined(typeof(IntegrationEnabledAttribute), inherit: false) ?? false;
+	public static bool IsOpen => TestAssembly()?.IsDefined(typeof(IntegrationEnabledAttribute), inherit: false) ?? false;
+
+	private static Assembly? TestAssembly() =>
+		TestContext.Current.TestAssembly is IXunitTestAssembly assembly
+			? assembly.Assembly
+			: Assembly.GetEntryAssembly();
 
 	internal static string SkipMessage<Justifications>(Justifications justification, string reason)
 		where Justifications : struct, Enum

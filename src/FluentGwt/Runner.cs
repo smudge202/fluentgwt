@@ -4,7 +4,12 @@ namespace FluentGwt;
 
 internal static class Runner
 {
-	private static readonly TestRunnerAttribute? _Current = Assembly.GetEntryAssembly()?.GetCustomAttribute<TestRunnerAttribute>();
+	private static readonly TestRunnerAttribute? _Current = AppDomain.CurrentDomain.GetAssemblies()
+		.Prepend(Assembly.GetEntryAssembly())
+		.OfType<Assembly>()
+		.Where(x => !x.IsDynamic)
+		.Select(x => x.GetCustomAttribute<TestRunnerAttribute>())
+		.FirstOrDefault(x => x is not null);
 
 	public static CancellationToken Token => _Current?.CancellationToken ?? CancellationToken.None;
 

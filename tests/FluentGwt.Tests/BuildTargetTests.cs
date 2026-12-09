@@ -49,10 +49,31 @@ public sealed partial class BuildTargetTests
 			.WhenBuildingAndRunning()
 			.Then(report => report.Should().Contain("RUNNER=True"));
 
+	[IntegrationFact(BuildsSamples, BuildsSamplesReason)]
+	public Task WhenTestAssemblyIsNotTheEntryAssemblyThenItsRunnerIsStillFound()
+		=> Context
+			.GivenHostLoadingATestAssemblyThatIsNotTheEntryAssembly()
+			.WhenBuildingAndRunning()
+			.Then(report => report.Should().Contain("RUNNER=True"));
+
 	[IntegrationFact(BuildsSamples | IntegrationJustification.NetworkIo, "Packs the library, restores it from nuget.org into an isolated cache, then builds and runs a sample")]
 	public Task WhenXunitPackageIsReferencedTransitivelyThenTargetsStillApply()
 		=> Context
 			.GivenPackedLibraryReferencedThroughAHelperLibrary()
 			.WhenBuildingAndRunning("-p:FluentGwtIntegration=true")
 			.Then(report => report.Should().Contain("INTEGRATION").And.Contain("DEBUG").And.Contain("MARKER=True").And.Contain("RUNNER=True"));
+
+	[IntegrationFact(BuildsSamples, BuildsSamplesReason)]
+	public Task WhenARunnerDiscoversAMarkedTestAssemblyInItsOwnProcessThenTheGateIsOpen()
+		=> Context
+			.GivenHostDiscoveringATestAssemblyInItsOwnProcess()
+			.WhenBuildingAndRunning("-p:FluentGwtIntegration=true")
+			.Then(report => report.Should().Contain("SKIP=NONE"));
+
+	[IntegrationFact(BuildsSamples, BuildsSamplesReason)]
+	public Task WhenARunnerDiscoversAnUnmarkedTestAssemblyInItsOwnProcessThenTheGateIsClosed()
+		=> Context
+			.GivenHostDiscoveringATestAssemblyInItsOwnProcess()
+			.WhenBuildingAndRunning()
+			.Then(report => report.Should().Contain("SKIP=Integration disabled"));
 }

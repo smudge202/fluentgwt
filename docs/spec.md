@@ -869,10 +869,11 @@ the choice belongs to the build: it is visible in the command that produced the 
   in the core package, so the core reads it without the xunit package. A project that does not use
   the xunit package may write `[assembly: IntegrationEnabled]` itself.
 - **Where the marker is read.** The integration attributes read it, through `IntegrationGate.IsOpen`,
-  from the entry assembly — the test executable itself under Microsoft.Testing.Platform. (xunit
-  asks the attribute for its skip state without naming the test class, so the test class's own
-  assembly is not available to it.) The fixture reads it from the assembly that declares its own
-  runtime type, and
+  from the test assembly xunit's test context names while it asks the attribute for its skip state.
+  xunit does not name the test class there, but it does name the assembly it is discovering, so the
+  answer is the same whether the test executable runs itself (Microsoft.Testing.Platform) or a
+  runner such as an IDE's discovers it in its own process. Outside an xunit context the entry
+  assembly is read. The fixture reads it from the assembly that declares its own runtime type, and
   exposes the answer as `ServiceFixture.IntegrationEnabled`. Under the library's convention — a
   nested `Fixture` in the test class — both are the test assembly. It is read per evaluation;
   nothing is cached for the process. "Integration is enabled", everywhere in this document, means
@@ -1002,6 +1003,8 @@ public static Given<Fixture> GivenNoBackgroundWork(this Given<Fixture> given)
 - `WhenMarkerIsPresentThenIntegrationFactRuns`
 - `WhenMarkerIsAbsentThenIntegrationTheoryIsSkippedWithTheMessage`
 - `WhenMarkerIsPresentThenIntegrationTheoryRuns`
+- `WhenARunnerDiscoversAMarkedTestAssemblyInItsOwnProcessThenTheGateIsOpen`
+- `WhenARunnerDiscoversAnUnmarkedTestAssemblyInItsOwnProcessThenTheGateIsClosed`
 - `WhenIntegrationFactHasNoJustificationOrReasonThenTestFails`
 - `WhenMarkerIsAbsentThenIntegrationTheoryDataIsNotEnumerated`
 - `WhenMarkerIsAbsentThenIntegrationFactIgnoresItsOwnSkipCondition`
@@ -1177,8 +1180,9 @@ name an isolated in-memory database, so tests running in parallel never shared s
   value.
 - **`x.TestId`** is a short identifier (twelve lowercase base-32 characters, safe in a database or
   schema name) **derived from the seed plus the test's identity** — the test class's full name, the
-  test method name and, for a theory, the row's display name (the label, for a `FixtureData` row) —
-  using a **stable** hash (not `string.GetHashCode`, which .NET randomises per process). It is
+  test method name and, for a theory, the row's display name (the label, for a `FixtureData` row),
+  whatever display name a runner or a `DisplayName` gives the test — using a **stable** hash
+  (not `string.GetHashCode`, which .NET randomises per process). It is
   therefore reproducible from the seed, and distinct between tests, and between theory rows, that
   share a seed. Without the xunit package the identity is the fixture type's full name.
 - A consequence worth knowing: two concurrent executions of the *same* test under the *same*
@@ -1219,6 +1223,7 @@ internal abstract class ProtocolFixture : ServiceFixture
 - `WhenTwoTestsShareASeedThenTheirTestIdsDiffer`
 - `WhenTheoryRowsShareASeedThenTheirTestIdsDiffer`
 - `WhenTestIdIsDerivedInSeparateProcessesThenItIsTheSame`
+- `WhenTheRunnerRenamesATestThenItsTestIdIsUnchanged`
 
 ### Coverage
 
@@ -2219,7 +2224,7 @@ All in the root namespace `FluentGwt` (extension classes included, so a test fil
 | `IntegrationEnabled` | Whether the assembly declaring the fixture's runtime type carries the marker (C12). |
 | `IServiceCollection.RemoveHostedService<Implementation>()`, `RemoveHostedService(Type)`, `RemoveApplicationHostedServices()` | Keep hosted services out of phase 4 or out of a host (C12). |
 | `interface FixtureHost : IAsyncDisposable` (`ValueTask Start(CancellationToken)`), `Attach(FixtureHost)` | A host the fixture starts in phase 2 and disposes in phase 7, in reverse, after teardown callbacks and before the provider; one attached after phase 2 is not started by the fixture (C17). |
-| `abstract class TestRunnerAttribute` | Assembly-level attribute supplying the test token; core reads it from the entry assembly (the test executable under Microsoft.Testing.Platform). The xunit package derives `XunitTestRunnerAttribute`, and its build targets stamp it on every consuming project. |
+| `abstract class TestRunnerAttribute` | Assembly-level attribute supplying the test token, test identity and output; core reads it from the entry assembly (the test executable under Microsoft.Testing.Platform), or else from the first loaded assembly that carries it, as under a runner that hosts the test assembly in its own process. The xunit package derives `XunitTestRunnerAttribute`, and its build targets stamp it on every consuming project. |
 
 **Xunit package** — `[IntegrationFact(justification, reason)]`, `[IntegrationTheory(justification,
 reason)]`, their generic forms over a project's own enum (`[IntegrationFact<Justifications>]`,

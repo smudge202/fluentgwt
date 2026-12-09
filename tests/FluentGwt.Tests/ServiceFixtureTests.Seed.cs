@@ -85,6 +85,13 @@ public sealed partial class ServiceFixtureTests
 			.When(_ => new DeclaredSeedFixture().TestId)
 			.Then(id => id.Should().Be(DeclaredSeedFixture.PinnedTestId));
 
+	[Fact(DisplayName = "A name the runner chose")]
+	public Task WhenTheRunnerRenamesATestThenItsTestIdIsUnchanged()
+		=> Context
+			.Given()
+			.When(_ => new DeclaredSeedFixture().TestId)
+			.Then(id => id.Should().Be("qylr7oxvuxrp"));
+
 	[Fact]
 	public Task WhenTestIdIsDerivedThenItIsTwelveLowercaseBase32Characters()
 		=> Context

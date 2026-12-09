@@ -2,11 +2,13 @@ namespace FluentGwt;
 
 public sealed record Given<Target> : GivenBase<Target>
 {
+	private readonly Target _target;
+
 	protected override Func<Target> Subject =>
-		() => GetState<Target>(DefaultKey);
+		() => _target;
 
 	internal Given(Target target) =>
-		AddState(DefaultKey, () => target);
+		_target = target;
 
 	internal Given(Target target, Func<Target, Task> transition)
 		: this(target) => AddTransition(transition);

@@ -12,11 +12,11 @@ internal sealed class TestOutputLoggerProvider(Action<string> write, LogLevel mi
 
 	private sealed class TestOutputLogger(string prefix, string category, Action<string> write, LogLevel minimum) : ILogger
 	{
-		public IDisposable? BeginScope<State>(State state) where State : notnull => null;
+		public IDisposable? BeginScope<LogState>(LogState state) where LogState : notnull => null;
 
 		public bool IsEnabled(LogLevel logLevel) => logLevel >= minimum && logLevel != LogLevel.None;
 
-		public void Log<State>(LogLevel logLevel, EventId eventId, State state, Exception? exception, Func<State, Exception?, string> formatter)
+		public void Log<LogState>(LogLevel logLevel, EventId eventId, LogState state, Exception? exception, Func<LogState, Exception?, string> formatter)
 		{
 			ArgumentNullException.ThrowIfNull(formatter);
 			if (!IsEnabled(logLevel))

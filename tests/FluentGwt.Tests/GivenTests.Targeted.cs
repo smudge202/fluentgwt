@@ -13,6 +13,7 @@ public sealed partial class GivenTests
 			.Then(chain => chain.Should().NotBeNull());
 
 	[Fact]
+	[Obsolete(Deprecated)]
 	public Task WhenTargetIsGivenStateThenAChainIsReturned()
 		=> Context
 			.Given()
@@ -20,6 +21,7 @@ public sealed partial class GivenTests
 			.Then(chain => chain.Should().NotBeNull());
 
 	[Fact]
+	[Obsolete(Deprecated)]
 	public Task WhenTargetIsGivenNamedStateThenAChainIsReturned()
 		=> Context
 			.Given()
@@ -27,6 +29,7 @@ public sealed partial class GivenTests
 			.Then(chain => chain.Should().NotBeNull());
 
 	[Fact]
+	[Obsolete(Deprecated)]
 	public Task WhenTargetIsGivenKeyedStateThenAChainIsReturned()
 		=> Context
 			.Given()
@@ -81,6 +84,7 @@ public sealed partial class GivenTests
 			.Then(part => part.Should().NotBeNull());
 
 	[Fact]
+	[Obsolete(Deprecated)]
 	public Task WhenTargetIsGivenThenItIsTheDefaultState()
 		=> Context
 			.Given()
@@ -88,6 +92,7 @@ public sealed partial class GivenTests
 			.Then((x, target) => target.Should().BeSameAs(x.Subject));
 
 	[Fact]
+	[Obsolete(Deprecated)]
 	public Task WhenTargetIsGivenStateThenItCanBeRead()
 		=> Context
 			.Given()
@@ -95,6 +100,7 @@ public sealed partial class GivenTests
 			.Then((x, state) => state.Should().BeSameAs(x.State));
 
 	[Fact]
+	[Obsolete(Deprecated)]
 	public Task WhenTargetIsGivenStateOfItsOwnTypeThenInvalidOperationIsThrown()
 		=> Context
 			.Given()
@@ -102,6 +108,7 @@ public sealed partial class GivenTests
 			.ThenThrows<InvalidOperationException>();
 
 	[Fact]
+	[Obsolete(Deprecated)]
 	public Task WhenTargetIsGivenANullNameThenArgumentNullIsThrown()
 		=> Context
 			.Given()
@@ -109,6 +116,7 @@ public sealed partial class GivenTests
 			.ThenThrows<ArgumentNullException>();
 
 	[Fact]
+	[Obsolete(Deprecated)]
 	public Task WhenTargetIsGivenNamedStateThenItCanBeReadByName()
 		=> Context
 			.Given()
@@ -116,6 +124,7 @@ public sealed partial class GivenTests
 			.Then((x, state) => state.Should().BeSameAs(x.State));
 
 	[Fact]
+	[Obsolete(Deprecated)]
 	public Task WhenTargetIsGivenNamedStateAgainThenItIsReplaced()
 		=> Context
 			.Given()
@@ -123,6 +132,7 @@ public sealed partial class GivenTests
 			.Then((x, state) => state.Should().BeSameAs(x.Second));
 
 	[Fact]
+	[Obsolete(Deprecated)]
 	public Task WhenTargetIsGivenANullKeyThenArgumentNullIsThrown()
 		=> Context
 			.Given()
@@ -130,6 +140,7 @@ public sealed partial class GivenTests
 			.ThenThrows<ArgumentNullException>();
 
 	[Fact]
+	[Obsolete(Deprecated)]
 	public Task WhenTargetIsGivenKeyedStateThenItCanBeReadByKey()
 		=> Context
 			.Given()
@@ -137,6 +148,7 @@ public sealed partial class GivenTests
 			.Then((x, state) => state.Should().BeSameAs(x.State));
 
 	[Fact]
+	[Obsolete(Deprecated)]
 	public Task WhenTargetIsGivenKeyedStateAgainThenItIsReplaced()
 		=> Context
 			.Given()
@@ -200,6 +212,7 @@ public sealed partial class GivenTests
 			.Then(chain => chain.Should().NotBeNull());
 
 	[Fact]
+	[Obsolete(Deprecated)]
 	public Task WhenTargetIsGivenStateAfterATransitionThenTheTransitionStillRuns()
 		=> Context
 			.Given()
@@ -207,6 +220,7 @@ public sealed partial class GivenTests
 			.Then(x => x.Subject.Part.Should().BeSameAs(x.First));
 
 	[Fact]
+	[Obsolete(Deprecated)]
 	public Task WhenTargetIsGivenStateAfterATransitionThenTheChainKeepsItsTarget()
 		=> Context
 			.Given()

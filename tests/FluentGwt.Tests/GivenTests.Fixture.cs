@@ -1,7 +1,11 @@
+using System.Reflection;
+
 namespace FluentGwt.Tests;
 
 public sealed partial class GivenTests
 {
+	internal const string Deprecated = "Covers chain state and untargeted chains until 2.0 removes them";
+
 	private Fixture Context { get; } = new();
 
 	internal sealed class Fixture
@@ -13,6 +17,19 @@ public sealed partial class GivenTests
 		public string Name { get; } = "state-name";
 		public object Key { get; } = new();
 		public int Value { get; } = 42;
+
+		public static IReadOnlyList<MemberInfo> ChainStateMembers()
+			=> [
+				.. typeof(GivenExtensions).GetMethods().Where(x => x.Name == "Given" && IsStateGiven(x.GetParameters())),
+				.. typeof(StateHolderExtensions).GetMethods(BindingFlags.Public | BindingFlags.Static),
+				.. typeof(Given).GetMethods(BindingFlags.Public | BindingFlags.Static).Where(x => x.Name == "With"),
+				.. typeof(Given).GetConstructors(),
+				.. typeof(UntargetedGivenExtensions).GetMethods(BindingFlags.Public | BindingFlags.Static),
+			];
+
+		private static bool IsStateGiven(ParameterInfo[] parameters)
+			=> parameters.Any(x => x.Name == "state")
+				|| (parameters.Length == 2 && parameters[1].ParameterType.IsGenericType && parameters[1].ParameterType.GetGenericTypeDefinition() == typeof(FixtureRow<>));
 	}
 
 	internal sealed class Subject
@@ -31,6 +48,26 @@ public sealed partial class GivenTests
 		{
 			subject.Part = new();
 			return ValueTask.CompletedTask;
+		}
+
+		public static Part ArrangeAndReturn(Subject subject)
+		{
+			subject.Part = new();
+			return subject.Part;
+		}
+
+		public static async Task<Part> ArrangeAndReturnLater(Subject subject)
+		{
+			await Task.Yield();
+			subject.Part = new();
+			return subject.Part;
+		}
+
+		public static async ValueTask<Part> ArrangeAndReturnLaterAsValueTask(Subject subject)
+		{
+			await Task.Yield();
+			subject.Part = new();
+			return subject.Part;
 		}
 
 		public static async Task<Part> NewPartLater()

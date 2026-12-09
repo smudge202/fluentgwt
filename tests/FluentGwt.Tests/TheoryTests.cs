@@ -23,6 +23,7 @@ public sealed partial class TheoryTests
 			.Then((x, received) => received.Should().BeOneOf(x.First, x.Second));
 
 	[Fact]
+	[Obsolete(GivenTests.Deprecated)]
 	public Task WhenFixtureRowIsGivenThenEvaluatedValueIsAvailableAsState()
 		=> Context
 			.Given()

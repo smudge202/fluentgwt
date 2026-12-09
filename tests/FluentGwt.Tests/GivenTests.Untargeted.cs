@@ -6,6 +6,7 @@ namespace FluentGwt.Tests;
 public sealed partial class GivenTests
 {
 	[Fact]
+	[Obsolete(Deprecated)]
 	public Task WhenBlankUntargetedChainIsCreatedThenItExists()
 		=> Context
 			.Given()
@@ -13,6 +14,7 @@ public sealed partial class GivenTests
 			.Then(chain => chain.Should().NotBeNull());
 
 	[Fact]
+	[Obsolete(Deprecated)]
 	public Task WhenUntargetedChainStartsWithStateThenAChainIsReturned()
 		=> Context
 			.Given()
@@ -20,6 +22,7 @@ public sealed partial class GivenTests
 			.Then(chain => chain.Should().NotBeNull());
 
 	[Fact]
+	[Obsolete(Deprecated)]
 	public Task WhenUntargetedChainStartsWithNamedStateThenAChainIsReturned()
 		=> Context
 			.Given()
@@ -27,6 +30,7 @@ public sealed partial class GivenTests
 			.Then(chain => chain.Should().NotBeNull());
 
 	[Fact]
+	[Obsolete(Deprecated)]
 	public Task WhenUntargetedChainStartsWithKeyedStateThenAChainIsReturned()
 		=> Context
 			.Given()
@@ -34,6 +38,7 @@ public sealed partial class GivenTests
 			.Then(chain => chain.Should().NotBeNull());
 
 	[Fact]
+	[Obsolete(Deprecated)]
 	public Task WhenUntargetedChainStartsWithATransitionThenAChainIsReturned()
 		=> Context
 			.Given()
@@ -41,6 +46,7 @@ public sealed partial class GivenTests
 			.Then(chain => chain.Should().NotBeNull());
 
 	[Fact]
+	[Obsolete(Deprecated)]
 	public Task WhenUntargetedChainStartsWithAnAsyncTransitionThenAChainIsReturned()
 		=> Context
 			.Given()
@@ -48,6 +54,7 @@ public sealed partial class GivenTests
 			.Then(chain => chain.Should().NotBeNull());
 
 	[Fact]
+	[Obsolete(Deprecated)]
 	public Task WhenUntargetedChainIsGivenStateThenItCanBeRead()
 		=> Context
 			.Given()
@@ -55,6 +62,7 @@ public sealed partial class GivenTests
 			.Then((x, state) => state.Should().BeSameAs(x.Subject));
 
 	[Fact]
+	[Obsolete(Deprecated)]
 	public Task WhenUntargetedChainIsGivenStateAgainThenItIsReplaced()
 		=> Context
 			.Given()
@@ -62,6 +70,7 @@ public sealed partial class GivenTests
 			.Then((x, state) => state.Should().BeSameAs(x.Second));
 
 	[Fact]
+	[Obsolete(Deprecated)]
 	public Task WhenUntargetedChainIsGivenANullNameThenArgumentNullIsThrown()
 		=> Context
 			.Given()
@@ -69,6 +78,7 @@ public sealed partial class GivenTests
 			.ThenThrows<ArgumentNullException>();
 
 	[Fact]
+	[Obsolete(Deprecated)]
 	public Task WhenUntargetedChainIsGivenNamedStateThenItCanBeReadByName()
 		=> Context
 			.Given()
@@ -76,6 +86,7 @@ public sealed partial class GivenTests
 			.Then((x, state) => state.Should().BeSameAs(x.Subject));
 
 	[Fact]
+	[Obsolete(Deprecated)]
 	public Task WhenUntargetedChainIsGivenNamedStateAgainThenItIsReplaced()
 		=> Context
 			.Given()
@@ -83,6 +94,7 @@ public sealed partial class GivenTests
 			.Then((x, state) => state.Should().BeSameAs(x.Second));
 
 	[Fact]
+	[Obsolete(Deprecated)]
 	public Task WhenUntargetedChainIsGivenANullKeyThenArgumentNullIsThrown()
 		=> Context
 			.Given()
@@ -90,6 +102,7 @@ public sealed partial class GivenTests
 			.ThenThrows<ArgumentNullException>();
 
 	[Fact]
+	[Obsolete(Deprecated)]
 	public Task WhenUntargetedChainIsGivenKeyedStateThenItCanBeReadByKey()
 		=> Context
 			.Given()
@@ -97,6 +110,7 @@ public sealed partial class GivenTests
 			.Then((x, state) => state.Should().BeSameAs(x.Subject));
 
 	[Fact]
+	[Obsolete(Deprecated)]
 	public Task WhenUntargetedChainIsGivenKeyedStateAgainThenItIsReplaced()
 		=> Context
 			.Given()
@@ -104,6 +118,7 @@ public sealed partial class GivenTests
 			.Then((x, state) => state.Should().BeSameAs(x.Second));
 
 	[Fact]
+	[Obsolete(Deprecated)]
 	public Task WhenBlankUntargetedChainExecutesThenItCompletes()
 		=> Context
 			.Given()
@@ -111,6 +126,7 @@ public sealed partial class GivenTests
 			.Then(x => x.Subject.Part.Should().BeNull());
 
 	[Fact]
+	[Obsolete(Deprecated)]
 	public Task WhenUntargetedChainIsGivenATransitionThenItDoesNotRunUntilExecution()
 		=> Context
 			.Given()
@@ -118,6 +134,7 @@ public sealed partial class GivenTests
 			.ThenFixture(x => x.Subject.Part.Should().BeNull());
 
 	[Fact]
+	[Obsolete(Deprecated)]
 	public Task WhenUntargetedChainIsGivenAnAsyncTransitionThenItDoesNotRunUntilExecution()
 		=> Context
 			.Given()
@@ -125,6 +142,7 @@ public sealed partial class GivenTests
 			.ThenFixture(x => x.Subject.Part.Should().BeNull());
 
 	[Fact]
+	[Obsolete(Deprecated)]
 	public Task WhenUntargetedChainExecutesThenItsTransitionRuns()
 		=> Context
 			.Given()
@@ -132,6 +150,7 @@ public sealed partial class GivenTests
 			.Then(x => x.Subject.Part.Should().BeSameAs(x.First));
 
 	[Fact]
+	[Obsolete(Deprecated)]
 	public Task WhenUntargetedTransitionIsExtendedThenAChainIsReturned()
 		=> Context
 			.Given()
@@ -139,6 +158,7 @@ public sealed partial class GivenTests
 			.Then(chain => chain.Should().NotBeNull());
 
 	[Fact]
+	[Obsolete(Deprecated)]
 	public Task WhenUntargetedAsyncTransitionIsExtendedThenAChainIsReturned()
 		=> Context
 			.Given()
@@ -146,6 +166,7 @@ public sealed partial class GivenTests
 			.Then(chain => chain.Should().NotBeNull());
 
 	[Fact]
+	[Obsolete(Deprecated)]
 	public Task WhenUntargetedTransitionIsExtendedAsynchronouslyThenAChainIsReturned()
 		=> Context
 			.Given()
@@ -153,6 +174,7 @@ public sealed partial class GivenTests
 			.Then(chain => chain.Should().NotBeNull());
 
 	[Fact]
+	[Obsolete(Deprecated)]
 	public Task WhenUntargetedAsyncTransitionIsExtendedAsynchronouslyThenAChainIsReturned()
 		=> Context
 			.Given()
@@ -160,6 +182,7 @@ public sealed partial class GivenTests
 			.Then(chain => chain.Should().NotBeNull());
 
 	[Fact]
+	[Obsolete(Deprecated)]
 	public Task WhenExtendedUntargetedChainExecutesThenTransitionsRunInOrder()
 		=> Context
 			.Given()
@@ -167,6 +190,7 @@ public sealed partial class GivenTests
 			.Then(x => x.Subject.Part!.Value.Should().Be(x.Value));
 
 	[Fact]
+	[Obsolete(Deprecated)]
 	public Task WhenExtendedAsyncUntargetedChainExecutesThenTransitionsRunInOrder()
 		=> Context
 			.Given()

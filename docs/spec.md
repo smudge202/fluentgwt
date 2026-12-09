@@ -2219,7 +2219,7 @@ All in the root namespace `FluentGwt` (extension classes included, so a test fil
 | `IntegrationEnabled` | Whether the assembly declaring the fixture's runtime type carries the marker (C12). |
 | `IServiceCollection.RemoveHostedService<Implementation>()`, `RemoveHostedService(Type)`, `RemoveApplicationHostedServices()` | Keep hosted services out of phase 4 or out of a host (C12). |
 | `interface FixtureHost : IAsyncDisposable` (`ValueTask Start(CancellationToken)`), `Attach(FixtureHost)` | A host the fixture starts in phase 2 and disposes in phase 7, in reverse, after teardown callbacks and before the provider; one attached after phase 2 is not started by the fixture (C17). |
-| `abstract class TestRunnerAttribute` | Assembly-level attribute supplying the test token; core reads it from the entry assembly (the test executable under Microsoft.Testing.Platform). The xunit package derives `XunitTestRunnerAttribute`, and its build targets stamp it on every consuming project. |
+| `abstract class TestRunnerAttribute` | Assembly-level attribute supplying the test token, test identity and output; core reads it from the entry assembly (the test executable under Microsoft.Testing.Platform), or else from the first loaded assembly that carries it, as under a runner that hosts the test assembly in its own process. The xunit package derives `XunitTestRunnerAttribute`, and its build targets stamp it on every consuming project. |
 
 **Xunit package** — `[IntegrationFact(justification, reason)]`, `[IntegrationTheory(justification,
 reason)]`, their generic forms over a project's own enum (`[IntegrationFact<Justifications>]`,

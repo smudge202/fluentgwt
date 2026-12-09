@@ -49,6 +49,13 @@ public sealed partial class BuildTargetTests
 			.WhenBuildingAndRunning()
 			.Then(report => report.Should().Contain("RUNNER=True"));
 
+	[IntegrationFact(BuildsSamples, BuildsSamplesReason)]
+	public Task WhenTestAssemblyIsNotTheEntryAssemblyThenItsRunnerIsStillFound()
+		=> Context
+			.GivenHostLoadingATestAssemblyThatIsNotTheEntryAssembly()
+			.WhenBuildingAndRunning()
+			.Then(report => report.Should().Contain("RUNNER=True"));
+
 	[IntegrationFact(BuildsSamples | IntegrationJustification.NetworkIo, "Packs the library, restores it from nuget.org into an isolated cache, then builds and runs a sample")]
 	public Task WhenXunitPackageIsReferencedTransitivelyThenTargetsStillApply()
 		=> Context

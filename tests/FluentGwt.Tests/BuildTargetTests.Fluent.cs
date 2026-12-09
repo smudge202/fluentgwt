@@ -97,6 +97,63 @@ internal static class BuildTargetTestsFluent
 				""", cancellationToken);
 		});
 
+	public static Given<Fixture> GivenHostLoadingATestAssemblyThatIsNotTheEntryAssembly(this Fixture fixture)
+		=> fixture.Given(async (x, cancellationToken) =>
+		{
+			var root = x.Scratch();
+			var tests = Path.Combine(root, "Tests");
+			x.Sample = Path.Combine(root, "Host");
+			Directory.CreateDirectory(tests);
+			Directory.CreateDirectory(x.Sample);
+			await File.WriteAllTextAsync(Path.Combine(tests, "Tests.csproj"), $"""
+				<Project Sdk="Microsoft.NET.Sdk">
+					<PropertyGroup>
+						<TargetFramework>net10.0</TargetFramework>
+						<ImplicitUsings>enable</ImplicitUsings>
+						<Nullable>enable</Nullable>
+					</PropertyGroup>
+					<ItemGroup>
+						<ProjectReference Include="{Path.Combine(x.Repository, "src", "FluentGwt", "FluentGwt.csproj")}" />
+					</ItemGroup>
+				</Project>
+				""", cancellationToken);
+			await File.WriteAllTextAsync(Path.Combine(tests, "Probe.cs"), """
+				using FluentGwt;
+
+				[assembly: CancelledRunner]
+
+				[AttributeUsage(AttributeTargets.Assembly)]
+				public sealed class CancelledRunnerAttribute : TestRunnerAttribute
+				{
+					public override CancellationToken CancellationToken => new(canceled: true);
+
+					public override string? TestIdentity => "probe";
+
+					public override Action<string>? Output => null;
+				}
+
+				public sealed class ProbeFixture : ServiceFixture;
+
+				public static class Probe
+				{
+					public static bool SeesTheRunner() => new ProbeFixture().Cancellation.IsCancellationRequested;
+				}
+				""", cancellationToken);
+			await File.WriteAllTextAsync(Path.Combine(x.Sample, "Host.csproj"), $"""
+				<Project Sdk="Microsoft.NET.Sdk">
+					<PropertyGroup>
+						<OutputType>Exe</OutputType>
+						<TargetFramework>net10.0</TargetFramework>
+						<ImplicitUsings>enable</ImplicitUsings>
+					</PropertyGroup>
+					<ItemGroup>
+						<ProjectReference Include="{Path.Combine(tests, "Tests.csproj")}" />
+					</ItemGroup>
+				</Project>
+				""", cancellationToken);
+			await File.WriteAllTextAsync(Path.Combine(x.Sample, "Program.cs"), """Console.WriteLine($"RUNNER={Probe.SeesTheRunner()}");""", cancellationToken);
+		});
+
 	public static When<Fixture, string> WhenBuildingAndRunning(this Given<Fixture> given, string properties = "")
 		=> given.When((x, cancellationToken) => x.Dotnet(x.Sample, $"run {properties}", cancellationToken));
 }

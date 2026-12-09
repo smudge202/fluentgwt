@@ -26,15 +26,15 @@ public sealed class IntegrationTests
 
 	[Fact]
 	public Task WhenIntegrationFactHasNoJustificationThenItIsRefused()
-		=> Given
-			.With(Reason)
+		=> Reason
+			.Given()
 			.When(_ => new IntegrationFactAttribute(default, Reason))
 			.ThenThrows<ArgumentException>(e => e.Message.Should().Contain("justification"));
 
 	[Fact]
 	public Task WhenIntegrationFactHasNoReasonThenItIsRefused()
-		=> Given
-			.With(Reason)
+		=> Reason
+			.Given()
 			.When(_ => new IntegrationFactAttribute(Justification, " "))
 			.ThenThrows<ArgumentException>(e => e.Message.Should().Contain("reason"));
 
@@ -68,23 +68,23 @@ public sealed class IntegrationTests
 
 	[Fact]
 	public Task WhenIntegrationFactIsDerivedThenItsSourceIsWhereItIsApplied()
-		=> Given
-			.With(Reason)
+		=> Reason
+			.Given()
 			.When(_ => (Applied: SourceOf(new MessageBusFactAttribute()), Expected: Here()))
 			.Then(source => source.Applied.Should().Be(source.Expected));
 
 	[Fact]
 	public Task WhenIntegrationTheoryIsDerivedThenItsSourceIsWhereItIsApplied()
-		=> Given
-			.With(Reason)
+		=> Reason
+			.Given()
 			.When(_ => (Applied: SourceOf(new MessageBusTheoryAttribute()), Expected: Here()))
 			.Then(source => source.Applied.Should().Be(source.Expected));
 
 #if !INTEGRATION
 	[Fact]
 	public Task WhenMarkerIsAbsentThenTheGateIsClosed()
-		=> Given
-			.With(Reason)
+		=> Reason
+			.Given()
 			.When(_ => IntegrationGate.IsOpen)
 			.Then(open => open.Should().BeFalse());
 
@@ -161,8 +161,8 @@ public sealed class IntegrationTests
 
 	[MessageBusFact]
 	public Task WhenMarkerIsPresentThenDerivedIntegrationFactRuns()
-		=> Given
-			.With(Reason)
+		=> Reason
+			.Given()
 			.When(_ => IntegrationGate.IsOpen)
 			.Then(open => open.Should().BeTrue());
 
@@ -170,22 +170,22 @@ public sealed class IntegrationTests
 	[InlineData(1)]
 	[InlineData(2)]
 	public Task WhenMarkerIsPresentThenDerivedIntegrationTheoryRuns(int row)
-		=> Given
-			.With(row)
+		=> row
+			.Given()
 			.When(_ => IntegrationGate.IsOpen)
 			.Then(open => open.Should().BeTrue());
 
 	[IntegrationFact(IntegrationJustification.DiskIo, "Proves an integration build runs integration facts")]
 	public Task WhenMarkerIsPresentThenIntegrationFactRuns()
-		=> Given
-			.With(Reason)
+		=> Reason
+			.Given()
 			.When(_ => IntegrationGate.IsOpen)
 			.Then(open => open.Should().BeTrue());
 
 	[IntegrationFact(IntegrationJustification.DiskIo, "Proves the gate outranks a test's own condition", Skip = OwnSkip, SkipUnless = nameof(Applies))]
 	public Task WhenOwnSkipConditionWouldRunTheTestThenOnlyAnIntegrationBuildRunsIt()
-		=> Given
-			.With(Reason)
+		=> Reason
+			.Given()
 			.When(_ => IntegrationGate.IsOpen)
 			.Then(open => open.Should().BeTrue());
 
@@ -193,16 +193,16 @@ public sealed class IntegrationTests
 	[InlineData(1)]
 	[InlineData(2)]
 	public Task WhenMarkerIsPresentThenIntegrationTheoryRuns(int row)
-		=> Given
-			.With(row)
+		=> row
+			.Given()
 			.When(_ => IntegrationGate.IsOpen)
 			.Then(open => open.Should().BeTrue());
 
 	[IntegrationTheory(IntegrationJustification.NetworkIo, "Proves a closed gate never enumerates theory data")]
 	[MemberData(nameof(RowsNeedingIntegration))]
 	public Task WhenMarkerIsAbsentThenIntegrationTheoryDataIsNotEnumerated(int row)
-		=> Given
-			.With(row)
+		=> row
+			.Given()
 			.When(_ => IntegrationGate.IsOpen)
 			.Then(open => open.Should().BeTrue());
 

@@ -282,64 +282,73 @@ public Task WhenRegisteringAfterResolutionThenArrangementFails()
 
 Two different kinds of arrangement keep being conflated. A **state given** says "this value
 exists": a model, an identifier, an expected response. A **transition given** says "do this to the
-system": register a service, configure a mock, seed a row. They behave differently — state can be
-read back and replaced; a transition runs once, at execution, in order — and a chain that can
-express both lets steps share data without stuffing everything onto the fixture as mutable
-properties. The survey showed fixtures growing to dozens of settable properties purely to pass
-values between steps.
+system": register a service, configure a mock, seed a row.
 
-The 2023 repository already draws this distinction and its semantics are kept.
+Every step receives the fixture, so the fixture is where a value that steps share can be read. The
+chain holds only transitions. State kept on the chain is unreachable from the steps that would
+need it, and gives a delegate somewhere to land other than the transition it was written as, so it
+is deprecated and removed in 2.0.
 
 ### Behaviour
 
-Kept from 2023:
-
-- `target.Given()` starts a **targeted** chain on any object; `Given.With(...)` starts an
-  **untargeted** chain.
-- `Given(value)`, `Given(name, value)` and `Given(key, value)` store **state** on the chain, keyed
-  by type plus an optional name or key. Storing again under the same key replaces the value.
-  A null name or key throws `ArgumentNullException`.
-- `Get<Value>()`, `Get<Value>(name)`, `Get<Value>(key)` read state back; a missing entry throws
-  `InvalidOperationException` naming the type and key.
-- Adding unnamed state of the same type as the chain's target throws, because it would replace
-  the target.
+- `target.Given()` starts a chain on any object. A test with no fixture starts it from a value:
+  `reason.Given()`.
 - `Given(x => ...)` and `Given(async x => ...)` record **transitions**, which do not run when
-  declared, and run in declaration order at execution.
-
-New:
-
-- State is readable **inside** transitions and When steps through the chain context, so a
-  transition can use state declared before *or after* it (state is assigned in phase 1 order, and a
-  later state given replaces earlier state before any reader that runs after it).
+  declared, and run in declaration order at execution. `And(...)` after a Given is another
+  transition.
 - Transitions may take the cancellation token (C8).
 - Transitions on a `ServiceFixture` target receive the fixture.
-- A delegate whose signature is a transition's is a transition, whether it is a lambda, a method
-  group or a delegate value, and whether it is the first Given or a later one. A method group has a
-  natural delegate type, so it also fits `Given(value)`; on the target, that state overload is
-  ranked below every transition overload so it never wins.
+- Every delegate given to `Given` or `And` that takes the target, with or without the cancellation
+  token, is a transition: a lambda, a method group or a delegate value, the first Given or a later
+  one, whatever it returns. A returned `Task`, `ValueTask`, `Task<Result>` or `ValueTask<Result>` is
+  awaited before the next step; any value it returns, and any other value, is ignored.
+- A value that later steps need is held by the fixture, set by a transition or declared as a
+  property.
+
+Deprecated, and removed in 2.0. Each member is `[Obsolete]` and still behaves as before:
+
+- State on the chain: `Given(value)`, `Given(name, value)`, `Given(key, value)`, read back with
+  `Get<Value>()`, `Get<Value>(name)`, `Get<Value>(key)`. A delegate never binds them: every
+  transition overload outranks them.
+- `Given(row)`, which stores a theory row's value as chain state; `Given(row, (x, value) => ...)`
+  (C13) hands it to the fixture instead.
+- Untargeted chains: `Given.With(...)`, `new Given()` and the parameterless steps on them.
 
 ### Example
 
 ```csharp
 public static Given<Fixture> GivenCustomer(this Given<Fixture> given, string tier)
 	=> given
-		.Given("tier", tier)
-		.Given((x, state) => x.Customers
+		.Given(x => x.Tier = tier)
+		.Given(x => x.Customers
 			.Setup(m => m.Tier(x.Order.CustomerId, It.IsAny<CancellationToken>()))
-			.ReturnsAsync(state.Get<string>("tier")));
+			.ReturnsAsync(x.Tier));
+
+public static Given<Fixture> GivenWorkerStarted(this Given<Fixture> given)
+	=> given.Given(async x => await x.Resolve<Worker>().Start(x.Cancellation));
 ```
 
 ### Acceptance criteria
 
-The 2023 tests stand (targeted and untargeted instantiation, named and keyed state, replacement,
-null-key rejection, deferral, ordered execution). Additionally:
+The 2023 tests for targeted chains, deferral and ordered execution stand. Those for state and
+untargeted chains stand until 2.0, each marked `[Obsolete]`. Additionally:
 
-- `WhenStateIsReplacedBeforeExecutionThenTransitionSeesReplacement`
-- `WhenTransitionReadsStateThenStateIsAvailableAtExecution`
-- `WhenStateIsMissingThenMessageNamesTypeAndKey`
-- `WhenTransitionsAreDeclaredThenNoneRunBeforeExecution`
-- `WhenStateAndTransitionsInterleaveThenTheyApplyInDeclarationOrder`
+- `WhenTargetIsGivenATransitionThenItDoesNotRunUntilExecution`
+- `WhenExtendedTargetedChainExecutesThenTransitionsRunInOrder`
 - `WhenTransitionTakesCancellationThenItReceivesTheTestToken`
+- `WhenTargetIsGivenATransitionThatReturnsAValueThenItRuns`
+- `WhenTargetIsGivenAnAsyncTransitionThatReturnsAValueThenItRuns`
+- `WhenTargetIsGivenACancellableAsyncTransitionThatReturnsAValueThenItRuns`
+- `WhenTargetIsGivenAMethodGroupThatReturnsAValueThenItRuns`
+- `WhenTargetIsGivenAValueTaskOfValueMethodGroupThenItRuns`
+- `WhenTargetIsGivenATransitionReturningATaskOfValueThenItIsAwaited`
+- `WhenTargetIsGivenATransitionReturningAValueTaskOfValueThenItIsAwaited`
+- `WhenChainIsExtendedWithAnAsyncTransitionThatReturnsAValueThenItReceivesTheTarget`
+- `WhenChainIsExtendedWithAnExplicitlyTypedAsyncTransitionThatReturnsAValueThenItRuns`
+- `WhenChainIsExtendedWithAValueTaskOfValueMethodGroupThenItRuns`
+- `WhenChainIsExtendedWithATransitionReturningAValueTaskOfValueThenItIsAwaited`
+- `WhenChainIsExtendedWithAndAndATransitionThatReturnsAValueThenItRuns`
+- `WhenChainStateOrAnUntargetedChainIsUsedThenItIsObsolete`
 - `WhenTargetIsGivenASynchronousMethodGroupThenItRuns`
 - `WhenTargetIsGivenAValueTaskMethodGroupThenItRuns`
 - `WhenTargetIsGivenACancellableValueTaskMethodGroupThenItRuns`
@@ -687,7 +696,7 @@ run.
 ```csharp
 public static Given<Fixture> GivenForecastCached(this Given<Fixture> given)
 	=> given.Given(async (x, cancellationToken) =>
-		await x.Resolve<ForecastCache>().Store(x.Get<Forecast>(), cancellationToken));
+		await x.Resolve<ForecastCache>().Store(x.Forecast, cancellationToken));
 ```
 
 ### Acceptance criteria
@@ -1061,9 +1070,9 @@ unseeded randomness, so a failure on one run could not be reproduced on the next
     Value>` (which checks every row against the fixture where it is written), and a row given to a
     chain on another fixture type fails as an arrangement failure naming both types.
   - The row is evaluated against the per-test fixture during phase 1, after the givens before it.
-    `Given(row)` stores the value as chain state; `Given(row, (x, value) => ...)` hands it to the
-    fixture, which is the form a one-line theory needs, since steps cannot yet read chain state
-    (C2's chain context is not built). It has sync, `Task` and `ValueTask` forms (C8).
+    `Given(row, (x, value) => ...)` hands the value to the fixture, which is where steps read it.
+    It has sync, `Task` and `ValueTask` forms (C8). `Given(row)`, which stores the value as chain
+    state, is deprecated with the rest of chain state (C2).
 - `TheoryRandom.Create(seed)` gives row generators a `System.Random` from an explicit seed — never
   an unseeded generator — so generated rows are identical on every enumeration. `FluentGwtSeed`
   (C14), when set, overrides that seed too; `TheoryRandom.Create(seed, configuration)` takes the
@@ -2147,12 +2156,11 @@ All in the root namespace `FluentGwt` (extension classes included, so a test fil
 
 | Member | Purpose |
 |---|---|
-| `Given<Target>`, `Given` | Existing 2023 records: targeted and untargeted arrangement chains. |
-| `target.Given()`, `Given.With(...)` | Existing entry points; both kept. |
-| `.Given(value)`, `.Given(name, value)`, `.Given(key, value)` | State givens (existing). |
-| `.Given(«step»)`, `.Given((x, state) => ...)` | Transition givens (existing, widened). |
-| `.Given(FixtureRow<Value>)`, `.Given(row, «step»)` | Evaluate a fixture-relative theory row into state, or hand it to the fixture as `(x, value)`. |
-| `.Get<Value>()`, `.Get<Value>(name)`, `.Get<Value>(key)` | Read state (existing). |
+| `Given<Target>` | Existing 2023 record: the arrangement chain. |
+| `target.Given()` | Existing entry point. |
+| `.Given(«step»)` | Transition givens (existing, widened to steps that return a value, which is ignored). |
+| `.Given(row, «step»)` | Hand a fixture-relative theory row to the fixture as `(x, value)`. |
+| `Given`, `Given.With(...)`, `.Given(value)`, `.Given(name, value)`, `.Given(key, value)`, `.Given(row)`, `.Get<Value>(...)` | Untargeted chains and chain state: deprecated, removed in 2.0 (C2). |
 | `.Deferred()` | Defer the preceding given to phase 3. |
 | `.And(«step»)` on `Given<Target>` | Another transition. |
 | `When<Target>`, `When<Target, Result>` | Act. |

@@ -68,11 +68,13 @@ internal static class OrderTestsFluent
 
 - `target.Given(x => ...)` declares a step. Nothing runs until the chain is awaited, then every
   step runs once, in the order written. Steps can be sync, `Task` or `ValueTask`.
-- `.Given(value)`, `.Given(name, value)`, `.Given(key, value)` store state on the chain, read back
-  with `.Get<Value>()`, `.Get<Value>(name)` or `.Get<Value>(key)`. Storing under the same key
-  replaces the value.
+- A step may return a value, or a `Task<Result>` or `ValueTask<Result>`. A task is awaited before
+  the next step; the value is ignored.
+- A value that later steps need lives on the fixture: set it in a step, or declare it as a property.
 - `.And(x => ...)` after a Given is another step, for reading.
-- A simple test needs no fixture: `Given.With(...)` starts a chain on nothing.
+- A simple test needs no fixture: `value.Given()` starts a chain on any value.
+- Chain state (`.Given(value)`, `.Get<Value>()` and their named and keyed forms), `.Given(row)` and
+  `Given.With(...)` are deprecated and removed in 2.0; keep the value on the fixture instead.
 
 ## When
 

@@ -250,6 +250,34 @@ public Task WhenOrderIsInvalidThenItIsRejected(FixtureRow<PlaceOrder> order)
 
 Rows display by label and are evaluated against the test's own fixture.
 
+## Verifying a package
+
+Each release is built, tested and packed by this repository's publish workflow from a tag on
+`main`, and the workflow attests every `.nupkg`, every `.snupkg` and every assembly inside them.
+The GitHub CLI checks an attestation.
+
+The packages attached to the GitHub release are the bytes that were built, and verify as they are:
+
+```
+gh release download v2.0.1 --repo smudge202/fluentgwt --pattern 'FluentGwt.2.0.1.nupkg'
+gh attestation verify FluentGwt.2.0.1.nupkg --repo smudge202/fluentgwt
+```
+
+A package downloaded from nuget.org does not verify, because nuget.org adds its repository
+signature (`.signature.p7s`) when the package is pushed, which changes its digest. The signature
+leaves the assemblies untouched, so verify those instead:
+
+```
+curl -fsSL -o FluentGwt.2.0.1.nupkg https://www.nuget.org/api/v2/package/FluentGwt/2.0.1
+unzip -o FluentGwt.2.0.1.nupkg lib/net10.0/FluentGwt.dll
+gh attestation verify lib/net10.0/FluentGwt.dll --repo smudge202/fluentgwt
+```
+
+The copy restore puts in the NuGet cache, such as
+`~/.nuget/packages/fluentgwt/2.0.1/lib/net10.0/FluentGwt.dll`, verifies the same way. Add
+`--signer-workflow smudge202/fluentgwt/.github/workflows/publish.yml` to require that the
+attestation came from the publish workflow rather than any workflow in the repository.
+
 ## Building
 
 ```

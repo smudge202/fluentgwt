@@ -6,6 +6,7 @@ using Xunit.v3;
 namespace FluentGwt;
 
 [SuppressMessage("Performance", "CA1813", Justification = "Unsealed so a project can name its own integration attribute with the justification and reason fixed once.")]
+[XunitTestCaseDiscoverer(typeof(IntegrationTheoryDiscoverer))]
 public class IntegrationTheoryAttribute<Justifications> : TheoryAttribute, IFactAttribute
 	where Justifications : struct, Enum
 {

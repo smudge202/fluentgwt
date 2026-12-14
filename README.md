@@ -190,7 +190,9 @@ public Task WhenOrderIsPublishedThenDispatchConsumesIt() => ...
 
 An integration test says what makes it one and why. It is reported as skipped unless the test
 project is built with `-p:FluentGwtIntegration=true`, which also defines `INTEGRATION` for code
-that only an integration build can compile. In an integration build, a `ServiceFixture`'s hosted
+that only an integration build can compile. A theory is skipped once per data row, so a run reports
+the same total in either build; one whose data source itself needs integration, and throws without
+it, is skipped as one test. In an integration build, a `ServiceFixture`'s hosted
 services start before the act and stop at teardown.
 
 A test that applies only in some environments says so with xunit's own skip properties, which take

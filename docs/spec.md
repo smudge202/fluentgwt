@@ -877,8 +877,13 @@ the choice belongs to the build: it is visible in the command that produced the 
     skipped.
   - With the marker absent, the test is reported as *skipped* with the message `Integration
     disabled (built without FluentGwtIntegration=true). Justification: NetworkIo, MultipleThreads.
-    Reason: <reason>`. A theory is skipped as one test, and its data is never enumerated, so a
-    data source may itself need integration. With the marker present, the test runs.
+    Reason: <reason>`. A theory is skipped once per data row, the rows an integration build runs,
+    so the total a run reports does not change with the property; the gate's message replaces any
+    skip a row states for itself. Its data is therefore enumerated at discovery in every build. A
+    theory whose data throws while it is enumerated (a data source that itself needs integration,
+    and checks `IntegrationGate.IsOpen`), yields no rows, or disables discovery enumeration is
+    skipped as one test, and its data is not enumerated again when it runs. With the marker
+    present, the test runs.
   - The test's own xunit skip properties (`Skip`, `SkipUnless`, `SkipWhen`, `SkipType`) are
     honoured only when the marker is present, so the gate always outranks them. A test that applies
     to some environments only states that as a condition, with its own message, and is skipped
@@ -988,12 +993,19 @@ public static Given<Fixture> GivenNoBackgroundWork(this Given<Fixture> given)
 
 - `WhenMarkerIsAbsentThenIntegrationFactIsSkippedWithJustificationAndReason`
 - `WhenMarkerIsPresentThenIntegrationFactRuns`
-- `WhenMarkerIsAbsentThenIntegrationTheoryIsSkippedWithTheMessage`
+- `WhenMarkerIsAbsentThenEveryIntegrationTheoryRowIsSkippedWithTheMessage`
+- `WhenMarkerIsAbsentThenAnIntegrationTheoryRowIgnoresItsOwnSkipCondition`
+- `WhenMarkerIsAbsentThenEveryConsumerJustifiedTheoryRowIsSkippedNamingTheConsumerFlags`
+- `WhenMarkerIsAbsentAndTheoryDataNeedsIntegrationThenTheTheoryIsSkippedAsOne`
+- `WhenMarkerIsAbsentAndTheoryHasNoDataThenTheTheoryIsSkippedAsOne`
+- `WhenMarkerIsAbsentAndTheoryDataIsNotEnumeratedAtDiscoveryThenTheTheoryIsSkippedAsOne`
+- `WhenMarkerIsPresentThenEveryIntegrationTheoryRowIsDiscoveredToRun`
+- `WhenMarkerIsPresentThenAnIntegrationTheoryRowAppliesItsOwnSkipCondition`
 - `WhenMarkerIsPresentThenIntegrationTheoryRuns`
 - `WhenARunnerDiscoversAMarkedTestAssemblyInItsOwnProcessThenTheGateIsOpen`
 - `WhenARunnerDiscoversAnUnmarkedTestAssemblyInItsOwnProcessThenTheGateIsClosed`
 - `WhenIntegrationFactHasNoJustificationOrReasonThenTestFails`
-- `WhenMarkerIsAbsentThenIntegrationTheoryDataIsNotEnumerated`
+- `WhenTheoryDataNeedsIntegrationThenOnlyAnIntegrationBuildRunsIt`
 - `WhenMarkerIsAbsentThenIntegrationFactIgnoresItsOwnSkipCondition`
 - `WhenMarkerIsPresentThenIntegrationFactAppliesItsOwnSkipCondition`
 - `WhenIntegrationFactIsDerivedThenItKeepsTheJustificationAndReasonItNames`

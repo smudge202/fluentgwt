@@ -205,9 +205,9 @@ public sealed partial class IntegrationTests
 			.When(_ => IntegrationGate.IsOpen)
 			.Then(open => open.Should().BeTrue());
 
-	[IntegrationTheory(IntegrationJustification.NetworkIo, "Proves a closed gate never enumerates theory data")]
+	[IntegrationTheory(IntegrationJustification.NetworkIo, "Proves theory data that needs integration skips the theory rather than failing it")]
 	[MemberData(nameof(RowsNeedingIntegration))]
-	public Task WhenMarkerIsAbsentThenIntegrationTheoryDataIsNotEnumerated(int row)
+	public Task WhenTheoryDataNeedsIntegrationThenOnlyAnIntegrationBuildRunsIt(int row)
 		=> row
 			.Given()
 			.When(_ => IntegrationGate.IsOpen)
